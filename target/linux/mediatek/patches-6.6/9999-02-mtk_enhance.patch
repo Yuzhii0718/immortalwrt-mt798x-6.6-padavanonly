@@ -9,15 +9,15 @@
  static int mtk_msg_level = -1;
  module_param_named(msg_level, mtk_msg_level, int, 0);
  MODULE_PARM_DESC(msg_level, "Message level (-1=defaults,0=none,...,16=all)");
-@@ -2453,6 +2455,7 @@ static int mtk_poll_rx(struct napi_struc
- 	int done = 0, bytes = 0;
- 	dma_addr_t dma_addr = DMA_MAPPING_ERROR;
- 	int ppe_idx = 0;
-+	int sent_ppd = 0;
+@@ -2463,6 +2465,7 @@ static int mtk_poll_rx(struct napi_struc
+ 		struct net_device *netdev;
+ 		u32 hash, reason;
+ 		int mac = 0;
++		int sent_ppd = 0;
  
- 	if (unlikely(!ring))
- 		goto rx_done;
-@@ -2491,8 +2494,11 @@ static int mtk_poll_rx(struct napi_struc
+ 		idx = NEXT_DESP_IDX(ring->calc_idx, ring->dma_size);
+ 		rxd = ring->dma + idx * eth->soc->rx.desc_size;
+@@ -2492,8 +2495,11 @@ static int mtk_poll_rx(struct napi_struc
  		}
  
  		if ( (mac == 4) || ((FIELD_GET(MTK_RXD4_PPE_CPU_REASON, trxd.rxd4)) == HIT_BIND_FORCE_TO_CPU))
@@ -30,7 +30,7 @@
  		if (unlikely(mac < 0 || mac >= MTK_MAX_DEVS ||
  			     !eth->netdev[mac]))
  			goto release_desc;
-@@ -2651,6 +2657,10 @@ static int mtk_poll_rx(struct napi_struc
+@@ -2652,6 +2658,10 @@ static int mtk_poll_rx(struct napi_struc
  			hw_lro_flush_stats_update(ring->ring_no, &trxd);
  		}
  
