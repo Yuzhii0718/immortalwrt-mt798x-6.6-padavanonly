@@ -304,3 +304,21 @@ diff -u -r a/net/netfilter/nf_conntrack_standalone.c b/net/netfilter/nf_conntrac
  	return nf_nat_masquerade_ipv4(skb, xt_hooknum(par), &range,
  				      xt_out(par));
  }
+--- a/net/netfilter/nf_conntrack_expect.c
++++ b/net/netfilter/nf_conntrack_expect.c
+@@ -780,10 +780,14 @@ int nf_conntrack_expect_init(void)
+ int nf_conntrack_expect_init(void)
+ {
+ 	if (!nf_ct_expect_hsize) {
+-		nf_ct_expect_hsize = nf_conntrack_htable_size / 256;
++		/* BCM fullcone NAT keeps one permanent expectation per
++		 * masqueraded UDP flow, so scale the table with the
++		 * conntrack table instead of classic helper usage.
++		 */
++		nf_ct_expect_hsize = nf_conntrack_htable_size / 32;
+ 		if (!nf_ct_expect_hsize)
+ 			nf_ct_expect_hsize = 1;
+ 	}
+ 	nf_ct_expect_max = nf_ct_expect_hsize * 4;
+ 	nf_ct_expect_cachep = kmem_cache_create("nf_conntrack_expect",
+				sizeof(struct nf_conntrack_expect),
