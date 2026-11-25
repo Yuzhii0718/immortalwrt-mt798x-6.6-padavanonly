@@ -9,16 +9,12 @@ Subject: [PATCH] net: pcs: mtk-lynxi: add 1000BASEX autoneg
 
 --- a/drivers/net/pcs/pcs-mtk-lynxi.c
 +++ b/drivers/net/pcs/pcs-mtk-lynxi.c
-@@ -205,10 +205,10 @@ static int mtk_pcs_lynxi_config(struct p
+@@ -213,7 +213,7 @@ static int mtk_pcs_lynxi_config(struct p
  		sgm_mode |= SGMII_REMOTE_FAULT_DIS;
  
  	if (neg_mode == PHYLINK_PCS_NEG_INBAND_ENABLED) {
 -		if (interface == PHY_INTERFACE_MODE_SGMII)
-+		if (interface != PHY_INTERFACE_MODE_2500BASEX) {
++		if (interface != PHY_INTERFACE_MODE_2500BASEX)
  			sgm_mode |= SGMII_SPEED_DUPLEX_AN;
--		if (interface != PHY_INTERFACE_MODE_2500BASEX)
- 			bmcr = BMCR_ANENABLE;
-+		}
- 	}
- 
- 	if (mpcs->interface != interface || mpcs->neg_mode != neg_mode) {
+ 		bmcr = BMCR_ANENABLE;
+ 	} else {

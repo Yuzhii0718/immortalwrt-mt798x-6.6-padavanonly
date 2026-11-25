@@ -115,7 +115,7 @@ Signed-off-by: David S. Miller <davem@davemloft.net>
  {
 --- a/net/ethtool/common.c
 +++ b/net/ethtool/common.c
-@@ -685,3 +685,24 @@ ethtool_params_from_link_mode(struct eth
+@@ -689,3 +689,24 @@ ethtool_params_from_link_mode(struct eth
  	link_ksettings->base.duplex = link_info->duplex;
  }
  EXPORT_SYMBOL_GPL(ethtool_params_from_link_mode);

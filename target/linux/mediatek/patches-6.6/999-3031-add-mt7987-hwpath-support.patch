@@ -1676,7 +1676,7 @@ Subject: [PATCH] add mt7987 hwpath support
  #endif
 --- a/drivers/net/ethernet/mediatek/mtk_wed_wo.c
 +++ b/drivers/net/ethernet/mediatek/mtk_wed_wo.c
-@@ -478,6 +478,9 @@ int mtk_wed_wo_init(struct mtk_wed_hw *h
+@@ -465,6 +465,9 @@ int mtk_wed_wo_init(struct mtk_wed_hw *h
  	struct mtk_wed_wo *wo;
  	int ret;
  
@@ -1686,7 +1686,7 @@ Subject: [PATCH] add mt7987 hwpath support
  	wo = devm_kzalloc(hw->dev, sizeof(*wo), GFP_KERNEL);
  	if (!wo)
  		return -ENOMEM;
-@@ -500,5 +503,8 @@ void mtk_wed_wo_deinit(struct mtk_wed_hw
+@@ -487,5 +490,8 @@ void mtk_wed_wo_deinit(struct mtk_wed_hw
  {
  	struct mtk_wed_wo *wo = hw->wed_wo;
  

@@ -49,8 +49,7 @@ Signed-off-by: Pablo Neira Ayuso <pablo@netfilter.org>
  out_offload:
  	unregister_pernet_subsys(&nf_flow_table_net_ops);
  	return ret;
-@@ -800,6 +823,7 @@ out_offload:
- 
+@@ -801,6 +824,7 @@ out_offload:
  static void __exit nf_flow_table_module_exit(void)
  {
  	rcu_barrier();

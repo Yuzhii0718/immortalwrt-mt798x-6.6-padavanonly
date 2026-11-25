@@ -206,7 +206,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  		struct {
 --- a/include/net/netns/conntrack.h
 +++ b/include/net/netns/conntrack.h
-@@ -100,6 +100,7 @@ struct netns_ct {
+@@ -101,6 +101,7 @@ struct netns_ct {
  	u8			sysctl_log_invalid; /* Log invalid packets */
  	u8			sysctl_events;
  	u8			sysctl_acct;
@@ -235,7 +235,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  #include <net/netfilter/nf_conntrack_ecache.h>
  #include <net/netfilter/nf_conntrack_zones.h>
  #include <net/netfilter/nf_conntrack_timestamp.h>
-@@ -1755,6 +1756,7 @@ init_conntrack(struct net *net, struct n
+@@ -1739,6 +1740,7 @@ init_conntrack(struct net *net, struct n
  				      GFP_ATOMIC);
  
  	nf_ct_acct_ext_add(ct, GFP_ATOMIC);
@@ -243,7 +243,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	nf_ct_tstamp_ext_add(ct, GFP_ATOMIC);
  	nf_ct_labels_ext_add(ct);
  
-@@ -2817,6 +2819,7 @@ int nf_conntrack_init_net(struct net *ne
+@@ -2806,6 +2808,7 @@ int nf_conntrack_init_net(struct net *ne
  		goto err_expect;
  
  	nf_conntrack_acct_pernet_init(net);
@@ -253,7 +253,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	nf_conntrack_proto_pernet_init(net);
 --- a/net/netfilter/nf_conntrack_netlink.c
 +++ b/net/netfilter/nf_conntrack_netlink.c
-@@ -42,6 +42,7 @@
+@@ -43,6 +43,7 @@
  #include <net/netfilter/nf_conntrack_l4proto.h>
  #include <net/netfilter/nf_conntrack_tuple.h>
  #include <net/netfilter/nf_conntrack_acct.h>
@@ -261,7 +261,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  #include <net/netfilter/nf_conntrack_zones.h>
  #include <net/netfilter/nf_conntrack_timestamp.h>
  #include <net/netfilter/nf_conntrack_labels.h>
-@@ -2293,6 +2294,7 @@ ctnetlink_create_conntrack(struct net *n
+@@ -2296,6 +2297,7 @@ ctnetlink_create_conntrack(struct net *n
  		goto err2;
  
  	nf_ct_acct_ext_add(ct, GFP_ATOMIC);
@@ -377,14 +377,14 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  #include <net/netfilter/nf_conntrack_core.h>
  #include <net/netfilter/nf_conntrack_l4proto.h>
  #include <net/netfilter/nf_conntrack_tuple.h>
-@@ -341,6 +342,7 @@ static void flow_offload_del(struct nf_f
+@@ -349,6 +350,7 @@ static void flow_offload_del(struct nf_f
  
  void flow_offload_teardown(struct flow_offload *flow)
  {
 +	nf_ct_qos_clear(flow->ct);
  	clear_bit(IPS_OFFLOAD_BIT, &flow->ct->status);
- 	set_bit(NF_FLOW_TEARDOWN, &flow->flags);
- 	flow_offload_fixup_ct(flow->ct);
+ 	if (!test_and_set_bit(NF_FLOW_TEARDOWN, &flow->flags))
+ 		flow_offload_fixup_ct(flow->ct);
 --- a/net/netfilter/nf_flow_table_offload.c
 +++ b/net/netfilter/nf_flow_table_offload.c
 @@ -105,6 +105,7 @@ static int nf_flow_rule_match(struct nf_

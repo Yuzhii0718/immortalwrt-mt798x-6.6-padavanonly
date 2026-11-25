@@ -96,7 +96,7 @@ Subject: [PATCH 1/2] cpufreq: add support to adjust cpu volt by efuse
  	ret = dev_pm_opp_init_cpufreq_table(info->cpu_dev, &freq_table);
  	if (ret) {
  		dev_err(info->cpu_dev,
-@@ -682,6 +745,16 @@ static struct platform_driver mtk_cpufre
+@@ -680,6 +743,16 @@ static struct platform_driver mtk_cpufre
  	.probe		= mtk_cpufreq_probe,
  };
  
@@ -113,7 +113,7 @@ Subject: [PATCH 1/2] cpufreq: add support to adjust cpu volt by efuse
  static const struct mtk_cpufreq_platform_data mt2701_platform_data = {
  	.min_volt_shift = 100000,
  	.max_volt_shift = 200000,
-@@ -708,11 +781,9 @@ static const struct mtk_cpufreq_platform
+@@ -706,11 +779,9 @@ static const struct mtk_cpufreq_platform
  };
  
  static const struct mtk_cpufreq_platform_data mt7988_platform_data = {

@@ -12,7 +12,7 @@ Date: Tue, 29 Jul 2025 22:21:21 +0800
  
  	unsigned int pwm_value;
  	unsigned int pwm_fan_state;
-@@ -474,7 +475,6 @@ static void pwm_fan_cleanup(void *__ctx)
+@@ -480,7 +481,6 @@ static void pwm_fan_timer_cleanup(void *
  
  static int pwm_fan_probe(struct platform_device *pdev)
  {
@@ -20,7 +20,7 @@ Date: Tue, 29 Jul 2025 22:21:21 +0800
  	struct device *dev = &pdev->dev;
  	struct pwm_fan_ctx *ctx;
  	struct device *hwmon;
-@@ -627,19 +627,7 @@ static int pwm_fan_probe(struct platform
+@@ -637,19 +637,7 @@ static int pwm_fan_probe(struct platform
  		return ret;
  
  	ctx->pwm_fan_state = ctx->pwm_fan_max_state;

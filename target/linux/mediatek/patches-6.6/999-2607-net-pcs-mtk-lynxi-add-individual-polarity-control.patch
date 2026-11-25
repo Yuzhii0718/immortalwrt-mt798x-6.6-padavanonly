@@ -34,7 +34,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  			break;
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
-@@ -5067,7 +5067,11 @@ static int mtk_sgmii_init(struct mtk_eth
+@@ -5071,7 +5071,11 @@ static int mtk_sgmii_init(struct mtk_eth
  		regmap = syscon_node_to_regmap(np);
  		flags = 0;
  		if (of_property_read_bool(np, "mediatek,pnswap"))
@@ -59,15 +59,15 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  
  #define MTK_NETSYS_V3_AMA_RGC3		0x128
  
-@@ -202,6 +203,7 @@ static int mtk_pcs_lynxi_config(struct p
+@@ -212,6 +213,7 @@ static int mtk_pcs_lynxi_config(struct p
  	struct mtk_pcs_lynxi *mpcs = pcs_to_mtk_pcs_lynxi(pcs);
  	bool mode_changed = false, changed;
- 	unsigned int rgc3, sgm_mode, bmcr = 0;
+ 	unsigned int rgc3, sgm_mode, bmcr;
 +	unsigned int pnswap_tx, pnswap_rx;
  	int advertise, link_timer;
  
  	advertise = phylink_mii_c22_pcs_encode_advertisement(interface,
-@@ -245,10 +247,14 @@ static int mtk_pcs_lynxi_config(struct p
+@@ -256,10 +258,14 @@ static int mtk_pcs_lynxi_config(struct p
  		regmap_set_bits(mpcs->regmap, SGMSYS_RESERVED_0,
  				SGMII_SW_RESET);
  
@@ -86,7 +86,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  
  		if (interface == PHY_INTERFACE_MODE_2500BASEX)
  			rgc3 = SGMII_PHY_SPEED_3_125G;
-@@ -462,7 +468,11 @@ static int mtk_pcs_lynxi_probe(struct pl
+@@ -473,7 +479,11 @@ static int mtk_pcs_lynxi_probe(struct pl
  		return PTR_ERR(regmap);
  
  	if (of_property_read_bool(np->parent, "mediatek,pnswap"))

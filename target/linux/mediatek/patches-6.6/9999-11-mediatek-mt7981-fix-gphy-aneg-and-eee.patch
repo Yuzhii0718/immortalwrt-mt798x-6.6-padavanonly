@@ -29,7 +29,7 @@ Signed-off-by: Yuzhii0718 <admin@yuzhii0718.eu.org>
 ---
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
-@@ -1140,7 +1140,7 @@ static void mtk_gdm_mac_link_up(struct m
+@@ -1175,7 +1175,7 @@ static void mtk_gdm_mac_link_up(struct m
  	mcr |= MAC_MCR_TX_EN | MAC_MCR_RX_EN | MAC_MCR_FORCE_LINK;
  	mtk_w32(mac->hw, mcr, MTK_MAC_MCR(mac->id));
  
@@ -54,7 +54,7 @@ Signed-off-by: Yuzhii0718 <admin@yuzhii0718.eu.org>
  	 * Only change TX MLT3 overshoot level here.
 --- a/drivers/net/phy/mediatek/mtk-phy-lib.c
 +++ b/drivers/net/phy/mediatek/mtk-phy-lib.c
-@@ -363,40 +363,7 @@ EXPORT_SYMBOL_GPL(mtk_phy_leds_state_ini
+@@ -370,40 +370,7 @@ EXPORT_SYMBOL_GPL(mtk_phy_leds_state_ini
  
  int mtk_gphy_cl22_read_status(struct phy_device *phydev)
  {

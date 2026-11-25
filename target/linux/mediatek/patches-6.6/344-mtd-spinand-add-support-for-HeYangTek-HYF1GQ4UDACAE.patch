@@ -22,7 +22,7 @@ Subject: [PATCH] mtd: spinand: add support for HeYangTek HYF1GQ4UDACAE
  obj-$(CONFIG_MTD_SPI_NAND) += spinand.o
 --- a/drivers/mtd/nand/spi/core.c
 +++ b/drivers/mtd/nand/spi/core.c
-@@ -952,6 +952,7 @@ static const struct spinand_manufacturer
+@@ -970,6 +970,7 @@ static const struct spinand_manufacturer
  	&foresee_spinand_manufacturer,
  	&gigadevice_spinand_manufacturer,
  	&gsto_spinand_manufacturer,

@@ -12,7 +12,7 @@ Date: Tue, 29 Jul 2025 22:21:22 +0800
  #define OPTION_VENDOR_ID			0x0AF0
  #define OPTION_PRODUCT_COLT			0x5000
  #define OPTION_PRODUCT_RICOLA			0x6000
-@@ -647,6 +648,12 @@ static void option_instat_callback(struc
+@@ -649,6 +650,12 @@ static void option_instat_callback(struc
  
  
  static const struct usb_device_id option_ids[] = {

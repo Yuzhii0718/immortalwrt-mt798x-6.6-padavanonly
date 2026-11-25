@@ -28,7 +28,7 @@ Signed-off-by: Yuzhii0718 <admin@yuzhii0718.eu.org>
 ---
 --- a/drivers/net/usb/cdc_mbim.c
 +++ b/drivers/net/usb/cdc_mbim.c
-@@ -35,6 +35,8 @@
+@@ -35,6 +35,8 @@ struct cdc_mbim_state {
  	unsigned long flags;
  };
  
@@ -37,7 +37,7 @@ Signed-off-by: Yuzhii0718 <admin@yuzhii0718.eu.org>
  /* flags for the cdc_mbim_state.flags field */
  enum cdc_mbim_flags {
  	FLAG_IPS0_VLAN = 1 << 0,	/* IP session 0 is tagged  */
-@@ -387,15 +389,17 @@
+@@ -388,15 +390,17 @@ static struct sk_buff *cdc_mbim_process_
  		}
  	}
  
@@ -58,7 +58,7 @@ Signed-off-by: Yuzhii0718 <admin@yuzhii0718.eu.org>
  	/* add datagram */
 --- a/drivers/net/usb/cdc_ncm.c
 +++ b/drivers/net/usb/cdc_ncm.c
-@@ -464,6 +464,7 @@
+@@ -464,6 +464,7 @@ static void cdc_ncm_update_rxtx_max(stru
  	}
  
  	dev->hard_mtu = ctx->tx_max;
@@ -66,7 +66,7 @@ Signed-off-by: Yuzhii0718 <admin@yuzhii0718.eu.org>
  
  	/* max qlen depend on hard_mtu and rx_urb_size */
  	usbnet_update_max_qlen(dev);
-@@ -979,6 +980,7 @@
+@@ -979,6 +980,7 @@ int cdc_ncm_bind_common(struct usbnet *d
  	/* must handle MTU changes */
  	dev->net->netdev_ops = &cdc_ncm_netdev_ops;
  	dev->net->max_mtu = cdc_ncm_max_dgram_size(dev) - cdc_ncm_eth_hlen(dev);
@@ -76,7 +76,7 @@ Signed-off-by: Yuzhii0718 <admin@yuzhii0718.eu.org>
  
 --- a/drivers/net/usb/qmi_wwan.c
 +++ b/drivers/net/usb/qmi_wwan.c
-@@ -570,7 +570,8 @@
+@@ -570,7 +570,8 @@ static const u8 buggy_fw_addr[ETH_ALEN]
  static int qmi_wwan_rx_fixup(struct usbnet *dev, struct sk_buff *skb)
  {
  	struct qmi_wwan_state *info = (void *)&dev->data;
@@ -86,7 +86,7 @@ Signed-off-by: Yuzhii0718 <admin@yuzhii0718.eu.org>
  	__be16 proto;
  
  	/* This check is no longer done by usbnet */
-@@ -619,6 +620,7 @@
+@@ -619,6 +620,7 @@ static int qmi_wwan_rx_fixup(struct usbn
  	skb_reset_mac_header(skb);
  	eth_hdr(skb)->h_proto = proto;
  	eth_zero_addr(eth_hdr(skb)->h_source);
@@ -94,7 +94,7 @@ Signed-off-by: Yuzhii0718 <admin@yuzhii0718.eu.org>
  fix_dest:
  	memcpy(eth_hdr(skb)->h_dest, dev->net->dev_addr, ETH_ALEN);
  	return 1;
-@@ -850,6 +852,7 @@
+@@ -850,6 +852,7 @@ static int qmi_wwan_bind(struct usbnet *
  	}
  	dev->net->netdev_ops = &qmi_wwan_netdev_ops;
  	dev->net->sysfs_groups[0] = &qmi_wwan_sysfs_attr_group;
@@ -104,7 +104,7 @@ Signed-off-by: Yuzhii0718 <admin@yuzhii0718.eu.org>
  }
 --- a/drivers/net/usb/rndis_host.c
 +++ b/drivers/net/usb/rndis_host.c
-@@ -343,8 +343,8 @@
+@@ -343,8 +343,8 @@ generic_rndis_bind(struct usbnet *dev, s
  		goto fail_and_release;
  	}
  

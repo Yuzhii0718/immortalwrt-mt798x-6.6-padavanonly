@@ -16,7 +16,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
 
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
-@@ -5073,6 +5073,9 @@ static int mtk_sgmii_init(struct mtk_eth
+@@ -5077,6 +5077,9 @@ static int mtk_sgmii_init(struct mtk_eth
  		else if (of_property_read_bool(np, "mediatek,pnswap-rx"))
  			flags |= MTK_SGMII_FLAG_PN_SWAP_RX;
  
@@ -45,17 +45,17 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  
  /* Register to reset SGMII design */
  #define SGMSYS_RESERVED_0		0x34
-@@ -202,7 +205,7 @@ static int mtk_pcs_lynxi_config(struct p
+@@ -212,7 +215,7 @@ static int mtk_pcs_lynxi_config(struct p
  {
  	struct mtk_pcs_lynxi *mpcs = pcs_to_mtk_pcs_lynxi(pcs);
  	bool mode_changed = false, changed;
--	unsigned int rgc3, sgm_mode, bmcr = 0;
-+	unsigned int rgc3, sgm_mode, bmcr = 0, trxbuf_thr = 0x3112;
+-	unsigned int rgc3, sgm_mode, bmcr;
++	unsigned int rgc3, sgm_mode, bmcr, trxbuf_thr = 0x3112;
  	unsigned int pnswap_tx, pnswap_rx;
  	int advertise, link_timer;
  
-@@ -230,6 +233,12 @@ static int mtk_pcs_lynxi_config(struct p
- 		}
+@@ -241,6 +244,12 @@ static int mtk_pcs_lynxi_config(struct p
+ 		bmcr = 0;
  	}
  
 +	/* Configure SGMII PCS clock source */
@@ -67,7 +67,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	if (mpcs->interface != interface || mpcs->neg_mode != neg_mode) {
  		link_timer = phylink_get_link_timer_ns(interface);
  		if (link_timer < 0)
-@@ -281,12 +290,14 @@ static int mtk_pcs_lynxi_config(struct p
+@@ -292,12 +301,14 @@ static int mtk_pcs_lynxi_config(struct p
  
  	/* Update the sgmsys mode register */
  	regmap_update_bits(mpcs->regmap, SGMSYS_SGMII_MODE,
@@ -84,7 +84,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  
  	/* Release PHYA power down state
  	 * Only removing bit SGMII_PHYA_PWD isn't enough.
-@@ -474,6 +485,9 @@ static int mtk_pcs_lynxi_probe(struct pl
+@@ -485,6 +496,9 @@ static int mtk_pcs_lynxi_probe(struct pl
  	else if (of_property_read_bool(np->parent, "mediatek,pnswap-rx"))
  		flags |= MTK_SGMII_FLAG_PN_SWAP_RX;
  

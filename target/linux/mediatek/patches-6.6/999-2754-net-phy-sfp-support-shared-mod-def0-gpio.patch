@@ -24,7 +24,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	GPIOD_IN,
  	GPIOD_IN,
  	GPIOD_ASIS,
-@@ -609,7 +609,7 @@ static unsigned int sfp_gpio_get_state(s
+@@ -644,7 +644,7 @@ static unsigned int sfp_gpio_get_state(s
  	unsigned int i, state, v;
  
  	for (i = state = 0; i < GPIO_MAX; i++) {
@@ -33,7 +33,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  			continue;
  
  		v = gpiod_get_value_cansleep(sfp->gpio[i]);
-@@ -3107,7 +3107,7 @@ static int sfp_probe(struct platform_dev
+@@ -3143,7 +3143,7 @@ static int sfp_probe(struct platform_dev
  	}
  
  	for (i = 0; i < GPIO_MAX; i++) {

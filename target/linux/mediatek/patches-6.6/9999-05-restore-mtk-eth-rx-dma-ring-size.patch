@@ -25,7 +25,7 @@ to ensure adequate RX buffering headroom.
 
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
-@@ -6915,7 +6915,7 @@ static const struct mtk_soc_data mt2701_
+@@ -6952,7 +6952,7 @@ static const struct mtk_soc_data mt2701_
  	.rx = {
  		.desc_size = sizeof(struct mtk_rx_dma),
  		.dma_l4_valid = RX_DMA_L4_VALID,
@@ -34,7 +34,7 @@ to ensure adequate RX buffering headroom.
  		.dma_max_len = MTK_TX_DMA_BUF_LEN,
  		.dma_len_offset = 16,
  	},
-@@ -6943,7 +6943,7 @@ static const struct mtk_soc_data mt7621_
+@@ -6980,7 +6980,7 @@ static const struct mtk_soc_data mt7621_
  	.rx = {
  		.desc_size = sizeof(struct mtk_rx_dma),
  		.dma_l4_valid = RX_DMA_L4_VALID,
@@ -43,7 +43,7 @@ to ensure adequate RX buffering headroom.
  		.dma_max_len = MTK_TX_DMA_BUF_LEN,
  		.dma_len_offset = 16,
  	},
-@@ -6973,7 +6973,7 @@ static const struct mtk_soc_data mt7622_
+@@ -7010,7 +7010,7 @@ static const struct mtk_soc_data mt7622_
  	.rx = {
  		.desc_size = sizeof(struct mtk_rx_dma),
  		.dma_l4_valid = RX_DMA_L4_VALID,
@@ -52,7 +52,7 @@ to ensure adequate RX buffering headroom.
  		.dma_max_len = MTK_TX_DMA_BUF_LEN,
  		.dma_len_offset = 16,
  	},
-@@ -7002,7 +7002,7 @@ static const struct mtk_soc_data mt7623_
+@@ -7039,7 +7039,7 @@ static const struct mtk_soc_data mt7623_
  	.rx = {
  		.desc_size = sizeof(struct mtk_rx_dma),
  		.dma_l4_valid = RX_DMA_L4_VALID,
@@ -61,7 +61,7 @@ to ensure adequate RX buffering headroom.
  		.dma_max_len = MTK_TX_DMA_BUF_LEN,
  		.dma_len_offset = 16,
  	},
-@@ -7028,7 +7028,7 @@ static const struct mtk_soc_data mt7629_
+@@ -7065,7 +7065,7 @@ static const struct mtk_soc_data mt7629_
  	.rx = {
  		.desc_size = sizeof(struct mtk_rx_dma),
  		.dma_l4_valid = RX_DMA_L4_VALID,
@@ -70,7 +70,7 @@ to ensure adequate RX buffering headroom.
  		.dma_max_len = MTK_TX_DMA_BUF_LEN,
  		.dma_len_offset = 16,
  	},
-@@ -7060,7 +7060,7 @@ static const struct mtk_soc_data mt7981_
+@@ -7097,7 +7097,7 @@ static const struct mtk_soc_data mt7981_
  		.dma_l4_valid = RX_DMA_L4_VALID,
  		.dma_max_len = MTK_TX_DMA_BUF_LEN,
  		.dma_len_offset = 16,
@@ -79,7 +79,7 @@ to ensure adequate RX buffering headroom.
  	},
  };
  
-@@ -7090,7 +7090,7 @@ static const struct mtk_soc_data mt7986_
+@@ -7127,7 +7127,7 @@ static const struct mtk_soc_data mt7986_
  		.dma_l4_valid = RX_DMA_L4_VALID,
  		.dma_max_len = MTK_TX_DMA_BUF_LEN,
  		.dma_len_offset = 16,
@@ -88,7 +88,7 @@ to ensure adequate RX buffering headroom.
  	},
  };
  
-@@ -7150,7 +7150,7 @@ static const struct mtk_soc_data mt7988_
+@@ -7187,7 +7187,7 @@ static const struct mtk_soc_data mt7988_
  		.dma_l4_valid = RX_DMA_L4_VALID_V2,
  		.dma_max_len = MTK_TX_DMA_BUF_LEN_V2,
  		.dma_len_offset = 8,
@@ -97,7 +97,7 @@ to ensure adequate RX buffering headroom.
  	},
  };
  
-@@ -7173,7 +7173,7 @@ static const struct mtk_soc_data rt5350_
+@@ -7210,7 +7210,7 @@ static const struct mtk_soc_data rt5350_
  		.dma_l4_valid = RX_DMA_L4_VALID_PDMA,
  		.dma_max_len = MTK_TX_DMA_BUF_LEN,
  		.dma_len_offset = 16,

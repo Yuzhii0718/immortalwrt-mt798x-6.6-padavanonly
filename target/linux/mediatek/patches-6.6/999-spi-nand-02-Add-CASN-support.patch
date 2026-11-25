@@ -57,7 +57,7 @@ Signed-off-by: SkyLake.Huang <skylake.huang@mediatek.com>
  
  	*spinand->scratchbuf = val;
  	return spi_mem_exec_op(spinand->spimem, &op);
-@@ -201,6 +209,62 @@ static int spinand_ecc_enable(struct spi
+@@ -218,6 +226,62 @@ static int spinand_ecc_enable(struct spi
  			       enable ? CFG_ECC_ENABLE : 0);
  }
  
@@ -120,7 +120,7 @@ Signed-off-by: SkyLake.Huang <skylake.huang@mediatek.com>
  static int spinand_check_ecc_status(struct spinand_device *spinand, u8 status)
  {
  	struct nand_device *nand = spinand_to_nand(spinand);
-@@ -1041,6 +1105,242 @@ int spinand_cal_read(void *priv, u32 *ad
+@@ -1059,6 +1123,242 @@ int spinand_cal_read(void *priv, u32 *ad
  	return 0;
  }
  
@@ -363,7 +363,7 @@ Signed-off-by: SkyLake.Huang <skylake.huang@mediatek.com>
  static int spinand_id_detect(struct spinand_device *spinand)
  {
  	u8 *id = spinand->id.data;
-@@ -1072,7 +1372,7 @@ static int spinand_id_detect(struct spin
+@@ -1090,7 +1390,7 @@ static int spinand_id_detect(struct spin
  
  static int spinand_manufacturer_init(struct spinand_device *spinand)
  {
@@ -372,7 +372,7 @@ Signed-off-by: SkyLake.Huang <skylake.huang@mediatek.com>
  		return spinand->manufacturer->ops->init(spinand);
  
  	return 0;
-@@ -1081,7 +1381,7 @@ static int spinand_manufacturer_init(str
+@@ -1099,7 +1399,7 @@ static int spinand_manufacturer_init(str
  static void spinand_manufacturer_cleanup(struct spinand_device *spinand)
  {
  	/* Release manufacturer private data */
@@ -381,7 +381,7 @@ Signed-off-by: SkyLake.Huang <skylake.huang@mediatek.com>
  		return spinand->manufacturer->ops->cleanup(spinand);
  }
  
-@@ -1186,37 +1486,456 @@ int spinand_match_and_init(struct spinan
+@@ -1204,37 +1504,456 @@ int spinand_match_and_init(struct spinan
  	return -ENOTSUPP;
  }
  
