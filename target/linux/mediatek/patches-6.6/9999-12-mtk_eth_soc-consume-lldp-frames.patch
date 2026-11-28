@@ -1,0 +1,102 @@
+From: Yuzhii0718 <admin@yuzhii0718.eu.org>
+Date: Sat, 28 Nov 2026 21:30:00 +0800
+Subject: [PATCH] net: ethernet: mtk_eth_soc: consume LLDP frames
+
+On a bridged port br_handle_frame() deliberately does not consume
+link-local frames it is not supposed to forward:
+
+	case 0x0E:	/* 802.1AB LLDP */
+		...
+		*pskb = skb;
+		__br_handle_local_finish(skb);
+		return RX_HANDLER_PASS;
+
+The frame therefore continues up the stack with skb->dev still pointing at
+the bridge port.  Without a protocol owner for ETH_P_LLDP it lands in
+__netif_receive_skb_core()'s UNHANDLED_PROTO path and
+
+	dev_core_stats_rx_dropped_inc(skb->dev);
+
+adds one to that port's rx_dropped, although the frame was received
+correctly - "ifconfig <port>" shows the receive error counter growing.
+
+This is long standing behaviour (br_input.c and net/dsa/slave.c are
+byte identical between v6.6.161 and v6.6.163), it becomes visible as soon
+as a peer emits LLDP.  NICs with LLDP/DCB enabled send a burst of four
+frames on every link up and one every few minutes afterwards, which is
+exactly what was observed here:
+
+	19:59:52 link up (10M WoL -> 1G)
+	19:59:56..59 four LLDP frames from the PC -> rx_dropped 125 -> 129
+
+Claim ETH_P_LLDP and free the frames; packet sockets (tcpdump, lldpd) are
+served through ptype_all before the protocol lookup, so they keep seeing
+the frames.  Set lldp_filter=0 to keep the plain upstream accounting.
+---
+ drivers/net/ethernet/mediatek/mtk_eth_soc.c |  41 +++++++++++++++++++++
+ 1 file changed, 41 insertions(+)
+
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+@@ -82,6 +82,37 @@
+ 	.type = htons(MTK_LBD_ETH_P),
+ 	.func = mtk_lbd_rcv,
+ };
++/*
++ * LLDP frames are link-local: br_handle_frame() passes them up to the stack
++ * (RX_HANDLER_PASS) instead of consuming them, so on a bridged port every
++ * LLDP frame ends up in the UNHANDLED_PROTO path of
++ * __netif_receive_skb_core() and is accounted as rx_dropped on that port,
++ * even though the frame was received correctly.  NICs with LLDP/DCB enabled
++ * (Intel and friends) emit a burst of them on every link up, which makes the
++ * counter creep up.
++ *
++ * Claim the type and free the frames; packet sockets (tcpdump, lldpd) still
++ * receive them through ptype_all, so nothing is lost.
++ */
++static int mtk_lldp_filter = 1;
++module_param_named(lldp_filter, mtk_lldp_filter, int, 0644);
++MODULE_PARM_DESC(lldp_filter, "consume LLDP (0x88cc) frames (default 1)");
++
++static bool mtk_lldp_registered;
++
++static int mtk_lldp_rcv(struct sk_buff *skb, struct net_device *dev,
++			struct packet_type *pt, struct net_device *orig_dev)
++{
++	kfree_skb(skb);
++
++	return NET_RX_SUCCESS;
++}
++
++static struct packet_type mtk_lldp_packet_type __read_mostly = {
++	.type = htons(ETH_P_LLDP),
++	.func = mtk_lldp_rcv,
++};
++
+ DECLARE_COMPLETION(wait_ser_done);
+ #define MTK_ETHTOOL_STAT(x) { #x, \
+ 			      offsetof(struct mtk_hw_stats, x) / sizeof(u64) }
+@@ -6900,6 +6931,11 @@
+ 		mtk_lbd_registered = true;
+ 	}
+ 
++	if (mtk_lldp_filter && !mtk_lldp_registered) {
++		dev_add_pack(&mtk_lldp_packet_type);
++		mtk_lldp_registered = true;
++	}
++
+ 	return 0;
+ 
+ err_unreg_netdev:
+@@ -6988,6 +7024,11 @@
+ 		mtk_lbd_registered = false;
+ 	}
+ 
++	if (mtk_lldp_registered) {
++		dev_remove_pack(&mtk_lldp_packet_type);
++		mtk_lldp_registered = false;
++	}
++
+ 	return 0;
+ }
+ 
