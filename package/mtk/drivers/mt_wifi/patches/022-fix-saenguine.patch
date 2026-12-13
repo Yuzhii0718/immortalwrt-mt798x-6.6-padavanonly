@@ -1,8 +1,6 @@
-diff --git a/mt_wifi/embedded/ap/ap_mlme.c b/mt_wifi/embedded/ap/ap_mlme.c
-index 16395fb..9633eb6 100644
 --- a/mt_wifi/embedded/ap/ap_mlme.c
 +++ b/mt_wifi/embedded/ap/ap_mlme.c
-@@ -613,6 +613,7 @@ BOOLEAN APMsgTypeSubst(
+@@ -593,6 +593,7 @@ BOOLEAN APMsgTypeSubst(
  	PMAC_TABLE_ENTRY pEntry;
  #endif /* WSC_AP_SUPPORT */
  	unsigned char hdr_len = LENGTH_802_11;
@@ -10,7 +8,7 @@ index 16395fb..9633eb6 100644
  
  #ifdef A4_CONN
  	if ((pFrame->Hdr.FC.FrDs == 1) && (pFrame->Hdr.FC.ToDs == 1))
-@@ -757,6 +758,7 @@ BOOLEAN APMsgTypeSubst(
+@@ -737,6 +738,7 @@ BOOLEAN APMsgTypeSubst(
  
  	case SUBTYPE_ACTION:
  	case SUBTYPE_ACTION_NO_ACK:
@@ -18,7 +16,7 @@ index 16395fb..9633eb6 100644
  		*Machine = ACTION_STATE_MACHINE;
  		/*  Sometimes Sta will return with category bytes with MSB = 1, if they receive catogory out of their support */
  #ifdef P2P_SUPPORT
-@@ -780,19 +782,14 @@ BOOLEAN APMsgTypeSubst(
+@@ -760,19 +762,14 @@ BOOLEAN APMsgTypeSubst(
  				return FALSE;
  		} else
  #endif /* P2P_SUPPORT */
@@ -45,11 +43,9 @@ index 16395fb..9633eb6 100644
  
  		break;
  
-diff --git a/mt_wifi/embedded/common/mlme.c b/mt_wifi/embedded/common/mlme.c
-index 11213cc..3521ee2 100644
 --- a/mt_wifi/embedded/common/mlme.c
 +++ b/mt_wifi/embedded/common/mlme.c
-@@ -6823,26 +6823,9 @@ VOID Drop(RTMP_ADAPTER *pAd, MLME_QUEUE_ELEM *Elem)
+@@ -6725,26 +6725,9 @@ VOID Drop(RTMP_ADAPTER *pAd, MLME_QUEUE_
   */
  UCHAR RandomByte(RTMP_ADAPTER *pAd)
  {
@@ -78,11 +74,9 @@ index 11213cc..3521ee2 100644
  	return R;
  }
  
-diff --git a/mt_wifi/embedded/fsm/ap_mgmt_assoc.c b/mt_wifi/embedded/fsm/ap_mgmt_assoc.c
-index 9318d4e..eca53ac 100644
 --- a/mt_wifi/embedded/fsm/ap_mgmt_assoc.c
 +++ b/mt_wifi/embedded/fsm/ap_mgmt_assoc.c
-@@ -631,7 +631,7 @@ static USHORT APBuildAssociation
+@@ -625,7 +625,7 @@ static USHORT APBuildAssociation
  		{
  #ifdef WSC_AP_SUPPORT
  
@@ -91,7 +85,7 @@ index 9318d4e..eca53ac 100644
  #endif /* WSC_AP_SUPPORT */
  			{
  				/* check the validity of the received RSNIE */
-@@ -741,6 +741,10 @@ static USHORT APBuildAssociation
+@@ -688,6 +688,10 @@ static USHORT APBuildAssociation
  #endif /*HOSTAPD_WPA3_SUPPORT*/
  
  				if (StatusCode != MLME_SUCCESS) {
@@ -102,7 +96,7 @@ index 9318d4e..eca53ac 100644
  					/* send wireless event - for RSN IE sanity check fail */
  					RTMPSendWirelessEvent(pAd, IW_RSNIE_SANITY_FAIL_EVENT_FLAG, pEntry->Addr, 0, 0);
  					MTWF_DBG(pAd, DBG_CAT_AP, DBG_SUBCAT_ALL, DBG_LVL_ERROR, "invalid status code(%d) !!!\n", StatusCode);
-@@ -1213,11 +1217,13 @@ BOOLEAN PeerAssocReqCmmSanity
+@@ -1146,11 +1150,13 @@ static BOOLEAN PeerAssocReqCmmSanity
  
  			if (NdisEqualMemory(eid_ptr->Octet, WPS_OUI, 4)) {
  #ifdef WSC_AP_SUPPORT
@@ -119,7 +113,7 @@ index 9318d4e..eca53ac 100644
  					ie_lists->bWscCapable = TRUE;
  
  #ifdef RT_CFG80211_SUPPORT
-@@ -3262,10 +3268,13 @@ assoc_post:
+@@ -3083,10 +3089,13 @@ assoc_post:
  		/*		POS_COOKIE pObj = (POS_COOKIE) pAd->OS_Cookie; */
  		{
  			/* send association ok message to IAPPD */
@@ -135,11 +129,9 @@ index 9318d4e..eca53ac 100644
  		}
  
  		/*		SendSingalToDaemon(SIGUSR2, pObj->IappPid); */
-diff --git a/mt_wifi/embedded/mgmt/mgmt_entrytb.c b/mt_wifi/embedded/mgmt/mgmt_entrytb.c
-index fbdd453..826b01a 100644
 --- a/mt_wifi/embedded/mgmt/mgmt_entrytb.c
 +++ b/mt_wifi/embedded/mgmt/mgmt_entrytb.c
-@@ -1907,6 +1907,11 @@ BOOLEAN MacTableDeleteEntry(RTMP_ADAPTER *pAd, USHORT wcid, UCHAR *pAddr)
+@@ -1744,6 +1744,11 @@ BOOLEAN MacTableDeleteEntry(RTMP_ADAPTER
  	/*disconnect first*/
  	mac_entry_disconn_act(pAd, pEntry);
  
@@ -151,8 +143,6 @@ index fbdd453..826b01a 100644
  	NdisAcquireSpinLock(&pAd->MacTabLock);
  
  	if (pEntry &&
-diff --git a/mt_wifi/embedded/security/bn_lib.c b/mt_wifi/embedded/security/bn_lib.c
-index 9c0b429..532bf99 100644
 --- a/mt_wifi/embedded/security/bn_lib.c
 +++ b/mt_wifi/embedded/security/bn_lib.c
 @@ -6372,26 +6372,9 @@ end:
@@ -184,11 +174,9 @@ index 9c0b429..532bf99 100644
  	return R;
  }
  
-diff --git a/mt_wifi/embedded/security/cmm_wpa.c b/mt_wifi/embedded/security/cmm_wpa.c
-index a3f695a..8f9d727 100644
 --- a/mt_wifi/embedded/security/cmm_wpa.c
 +++ b/mt_wifi/embedded/security/cmm_wpa.c
-@@ -1241,40 +1241,15 @@ VOID HKDF_expand_sha512(IN UCHAR *secret,
+@@ -1236,40 +1236,15 @@ VOID HKDF_expand_sha512(IN UCHAR *secret
  
  	========================================================================
  */
@@ -225,16 +213,15 @@ index a3f695a..8f9d727 100644
 -		/* calculate the result*/
 -		PRF(KeyCounter, 32, prefix, 12, local, curr, result, 32);
 -	}
--
--	NdisMoveMemory(random, result,	32);
 +	(void)pAd;
 +	(void)macAddr;
-+
+ 
+-	NdisMoveMemory(random, result,	32);
 +	get_random_bytes(random, 32);
  }
  
  
-@@ -7561,6 +7536,11 @@ static VOID WpaEAPOLKeyAction(
+@@ -7429,6 +7404,11 @@ static VOID WpaEAPOLKeyAction(
  		/* An EAPOL-Key frame that is sent by the Supplicant in response to an EAPOL-*/
  		/* Key frame from the Authenticator must not have the Ack bit set.*/
  		if (peerKeyInfo.KeyAck == 1) {
@@ -246,7 +233,7 @@ index a3f695a..8f9d727 100644
  			/* The frame is snet by Authenticator. So the Supplicant side shall handle this.*/
  			/*
  				IOT with 3COM 3CRWE454G72, Mode : WL-525 : According to 802.11i spec, actually we don't need to check the peerKeyInfo.Secure == 0 form peer RootAP
-@@ -7603,6 +7583,11 @@ static VOID WpaEAPOLKeyAction(
+@@ -7471,6 +7451,11 @@ static VOID WpaEAPOLKeyAction(
  					PeerGroupMsg1Action(pAd, pEntry, &pEntry->SecConfig, Elem);
  			}
  		} else {
@@ -258,8 +245,6 @@ index a3f695a..8f9d727 100644
  			/* The frame is snet by Supplicant.So the Authenticator side shall handle this. */
  #ifdef CONFIG_AP_SUPPORT
  			if ((peerKeyInfo.KeyMic == 1) && (peerKeyInfo.Request == 1)
-diff --git a/mt_wifi/embedded/security/crypt_biginteger.c b/mt_wifi/embedded/security/crypt_biginteger.c
-index 78d06b6..4d124b6 100644
 --- a/mt_wifi/embedded/security/crypt_biginteger.c
 +++ b/mt_wifi/embedded/security/crypt_biginteger.c
 @@ -294,25 +294,9 @@ VOID BigInteger_Print (
@@ -290,38 +275,85 @@ index 78d06b6..4d124b6 100644
  	return R;
  }
  
-diff --git a/mt_wifi/embedded/security/pmf.c b/mt_wifi/embedded/security/pmf.c
-index db6463b..a933622 100644
 --- a/mt_wifi/embedded/security/pmf.c
 +++ b/mt_wifi/embedded/security/pmf.c
-@@ -908,7 +908,7 @@ INT PMF_RobustFrameClassify(
- 			if (frame_len < (octet_idx + 1))
- 				return NORMAL_FRAME;
- 
--			Category = (UCHAR) (pHdr->Octet[(pHdr->FC.Order ? 4 : 0)]);
-+			Category = (UCHAR)(pHdr->Octet[(pHdr->FC.Order ? 4 : 0)] & 0x7F);
+@@ -902,7 +902,7 @@ INT PMF_RobustFrameClassify(
+ 	case SUBTYPE_ACTION: {
+ 		if  ((IsRx == FALSE)
+ 			 || (IsRx && (pHdr->FC.Wep == 0))) {
+-			UCHAR Category = (UCHAR) (pHdr->Octet[(pHdr->FC.Order ? 4 : 0)]);
++			UCHAR Category = (UCHAR) (pHdr->Octet[(pHdr->FC.Order ? 4 : 0)] & 0x7F);
  
  			switch (Category) {
  			/* Refer to IEEE 802.11w Table7-24 */
-diff --git a/mt_wifi/embedded/security/sae.c b/mt_wifi/embedded/security/sae.c
-index 4aa8d9e..042ebc1 100644
 --- a/mt_wifi/embedded/security/sae.c
 +++ b/mt_wifi/embedded/security/sae.c
-@@ -379,7 +379,9 @@ VOID delete_saeinstance_entry(
+@@ -559,6 +559,29 @@ VOID delete_sae_instance(
+ 	return;
+ }
  
- 	for (i = 0; i < wtbl_max_num; i++) {
- 		pSaeIns = &pSaeCfg->sae_ins[i];
--		if (NdisEqualMemory(pSaeIns->peer_mac, pEntry->Addr, MAC_ADDR_LEN)) {
++VOID delete_saeinstance_entry(
++	IN SAE_CFG *pSaeCfg,
++	IN MAC_TABLE_ENTRY *pEntry)
++{
++	UINT32 i;
++	SAE_INSTANCE *pSaeIns = NULL;
++	UINT16 wtbl_max_num;
++
++	if (!pSaeCfg || !pEntry)
++		return;
++
++	wtbl_max_num = WTBL_MAX_NUM(pSaeCfg->pAd);
++	for (i = 0; i < wtbl_max_num; i++) {
++		pSaeIns = &pSaeCfg->sae_ins[i];
 +		if ((pSaeIns->valid == TRUE) &&
 +			NdisEqualMemory(pSaeIns->peer_mac, pEntry->Addr, MAC_ADDR_LEN) &&
 +			(!pEntry->wdev || NdisEqualMemory(pSaeIns->own_mac, pEntry->wdev->bssid, MAC_ADDR_LEN))) {
- 			delete_sae_instance(pSaeIns);
++			delete_sae_instance(pSaeIns);
++			break;
++		}
++	}
++}
++
+ UCHAR set_sae_instance_removable(
+ 	IN SAE_CFG *pSaeCfg,
+ 	IN UCHAR *own_mac,
+@@ -1097,6 +1120,8 @@ UCHAR sae_handle_auth(
+ 				if (pSaeIns->connect_type == SAE_CONNECTION_TYPE_LOOPING) {
+ 					delete_sae_instance(pSaeIns);
+ 					pSaeIns = NULL;
++				} else {
++					pSaeIns->removable = TRUE;
+ 				}
+ 				break;
+ 			}
+@@ -1196,6 +1221,10 @@ UCHAR sae_handle_auth(
+ 
+ 		if (!token && sae_using_anti_clogging(pSaeCfg)) {
+ 			sae_build_token_req(pAd, pSaeIns, data, &data_len);
++			if (pSaeIns->state == SAE_NOTHING) {
++				delete_sae_instance(pSaeIns);
++				pSaeIns = NULL;
++			}
+ 			res = MLME_ANTI_CLOGGING_TOKEN_REQ;
  			break;
  		}
-diff --git a/mt_wifi/embedded/security/owe.c b/mt_wifi/embedded/security/owe.c
---- a/mt_wifi/embedded/security/owe.c	2026-12-12 17:16:24.980496011 +0000
-+++ b/mt_wifi/embedded/security/owe.c	2026-12-12 17:16:24.997496008 +0000
-@@ -168,9 +168,15 @@
+@@ -1203,7 +1232,12 @@ UCHAR sae_handle_auth(
+ 		if (pSaeIns->connect_type == SAE_CONNECTION_TYPE_SAEPK)
+ 			pSaeIns->sae_pk_ptr = sae_pk;
+ 
++		pSaeIns->removable = FALSE;
+ 		res = sae_sm_step(pAd, pSaeIns, auth_seq);
++		if (res != MLME_SUCCESS && pSaeIns->state == SAE_NOTHING) {
++			delete_sae_instance(pSaeIns);
++			pSaeIns = NULL;
++		}
+ 		MTWF_DBG(pAd, DBG_CAT_SEC, CATSEC_SAE, DBG_LVL_DEBUG,
+ 				 " SAE_COMMIT_SEQ, res(sae_sm_step) = %d\n", res);
+ 		break;
+--- a/mt_wifi/embedded/security/owe.c
++++ b/mt_wifi/embedded/security/owe.c
+@@ -168,9 +168,15 @@ INT process_ecdh_element(
  	struct _SECURITY_CONFIG *sec_config = &entry->SecConfig;
  	BOOLEAN ret = MLME_SUCCESS;
  
@@ -337,7 +369,7 @@ diff --git a/mt_wifi/embedded/security/owe.c b/mt_wifi/embedded/security/owe.c
  	remain_len = ie_len - 1;/*the length which starts from group field directly.*/
  	pos = (UCHAR *)&ext_ie_ptr->group;/*start from group field directly.*/
  
-@@ -351,8 +357,7 @@
+@@ -351,8 +357,7 @@ INT build_owe_dh_ie(struct _RTMP_ADAPTER
  		  UCHAR *buf,
  		  UCHAR group)
  {
@@ -347,7 +379,7 @@ diff --git a/mt_wifi/embedded/security/owe.c b/mt_wifi/embedded/security/owe.c
  	EC_GROUP_INFO *ec_group = NULL;
  	EC_GROUP_INFO_BI *ec_group_bi = NULL;
  	BIG_INTEGER_EC_POINT *my_pub_key = NULL;
-@@ -364,11 +369,20 @@
+@@ -364,11 +369,20 @@ INT build_owe_dh_ie(struct _RTMP_ADAPTER
  	UINT16 g = group;
  	UINT pub_buf_length = 0;
  
@@ -369,11 +401,9 @@ diff --git a/mt_wifi/embedded/security/owe.c b/mt_wifi/embedded/security/owe.c
  	if (os_alloc_mem(NULL, (UCHAR **)&pub_buf, ec_group->prime_len) == NDIS_STATUS_FAILURE) {
  		MTWF_DBG(ad, DBG_CAT_SEC, CATSEC_OWE, DBG_LVL_ERROR,
  				 "alloc mem failed...\n");
-diff --git a/mt_wifi/embedded/common/wnm.c b/mt_wifi/embedded/common/wnm.c
-index 5ba6d43..3c2c5f1 100644
 --- a/mt_wifi/embedded/common/wnm.c
 +++ b/mt_wifi/embedded/common/wnm.c
-@@ -52,8 +52,14 @@ void wext_send_btm_query_event_newapi(PNET_DEV net_dev, const char *peer_mac_add
+@@ -49,8 +49,14 @@ void wext_send_btm_query_event_newapi(PN
  	UINT16 buflen = 0;
  	char *buf;
  
@@ -388,7 +418,7 @@ index 5ba6d43..3c2c5f1 100644
  	NdisZeroMemory(buf, buflen);
  
  	event_data = (struct wnm_event *)buf;
-@@ -83,8 +89,14 @@ void wext_send_btm_query_event(PNET_DEV net_dev, const char *peer_mac_addr,
+@@ -80,8 +86,14 @@ void wext_send_btm_query_event(PNET_DEV
  	struct btm_query_data *query_data;
  	UINT16 buflen = 0;
  	char *buf;
@@ -403,7 +433,7 @@ index 5ba6d43..3c2c5f1 100644
  	NdisZeroMemory(buf, buflen);
  	query_data = (struct btm_query_data *)buf;
  	query_data->ifindex = RtmpOsGetNetIfIndex(net_dev);
-@@ -128,8 +140,14 @@ void SendWNMNotifyEvent(PNET_DEV net_dev, const char *peer_mac_addr,
+@@ -125,8 +137,14 @@ void SendWNMNotifyEvent(PNET_DEV net_dev
  	UINT16 buflen = 0;
  	char *buf;
  
@@ -418,7 +448,7 @@ index 5ba6d43..3c2c5f1 100644
  	NdisZeroMemory(buf, buflen);
  	req_data = (struct wnm_notify_req_data *)buf;
  	req_data->ifindex = RtmpOsGetNetIfIndex(net_dev);
-@@ -1586,6 +1604,9 @@ static BOOLEAN receive_event_report(IN PRTMP_ADAPTER pAd, IN MLME_QUEUE_ELEM * E
+@@ -1431,6 +1449,9 @@ static BOOLEAN receive_event_report(IN P
  {
  	struct _FRAME_WNM_EVT_REPORT *frame = (struct _FRAME_WNM_EVT_REPORT *)Elem->Msg;
  
@@ -428,7 +458,7 @@ index 5ba6d43..3c2c5f1 100644
  	if (parse_measurement_ie(frame->Length) == FALSE) {
  		MTWF_DBG(pAd, DBG_CAT_PROTO, CATPROTO_WNM, DBG_LVL_ERROR,
  				"Event Report length incorrect. Abort parsing\n");
-@@ -1629,7 +1650,12 @@ static VOID ReceiveBTMQuery(IN PRTMP_ADAPTER pAd,
+@@ -1474,7 +1495,12 @@ static VOID ReceiveBTMQuery(IN PRTMP_ADA
  
  	MTWF_DBG(pAd, DBG_CAT_PROTO, CATPROTO_WNM, DBG_LVL_INFO, "%s()\n", __func__);
  
@@ -441,7 +471,7 @@ index 5ba6d43..3c2c5f1 100644
  		if (MAC_ADDR_EQUAL(WNMFrame->Hdr.Addr3, pAd->ApCfg.MBSSID[APIndex].wdev.bssid)) {
  			pWNMCtrl = &pAd->ApCfg.MBSSID[APIndex].WNMCtrl;
  			break;
-@@ -1649,6 +1675,8 @@ static VOID ReceiveBTMQuery(IN PRTMP_ADAPTER pAd,
+@@ -1494,6 +1520,8 @@ static VOID ReceiveBTMQuery(IN PRTMP_ADA
  	}
  
  	NetDev = pAd->ApCfg.MBSSID[APIndex].wdev.if_dev;
@@ -450,7 +480,7 @@ index 5ba6d43..3c2c5f1 100644
  
  	RTMP_SEM_EVENT_WAIT(&pWNMCtrl->BTMPeerListLock, Ret);
  	DlListForEach(BTMPeerEntry, &pWNMCtrl->BTMPeerList, BTM_PEER_ENTRY, List) {
-@@ -1705,7 +1733,12 @@ static VOID ReceiveBTMRsp(IN PRTMP_ADAPTER pAd, IN MLME_QUEUE_ELEM * Elem)
+@@ -1550,7 +1578,12 @@ static VOID ReceiveBTMRsp(IN PRTMP_ADAPT
  
  	MTWF_DBG(pAd, DBG_CAT_PROTO, CATPROTO_WNM, DBG_LVL_INFO, "%s \n", __func__);
  
@@ -463,7 +493,7 @@ index 5ba6d43..3c2c5f1 100644
  		if (MAC_ADDR_EQUAL(WNMFrame->Hdr.Addr3, pAd->ApCfg.MBSSID[APIndex].wdev.bssid)) {
  			pWNMCtrl = &pAd->ApCfg.MBSSID[APIndex].WNMCtrl;
  			break;
-@@ -2956,7 +2989,12 @@ enum BTM_STATE BTMPeerCurrentState(
+@@ -2790,7 +2823,12 @@ enum BTM_STATE BTMPeerCurrentState(
  void PeerWNMAction(IN PRTMP_ADAPTER pAd,
  				   IN MLME_QUEUE_ELEM * Elem)
  {
@@ -477,8 +507,8 @@ index 5ba6d43..3c2c5f1 100644
  
  	switch (Action) {
  #ifdef CONFIG_AP_SUPPORT
-@@ -3551,6 +3589,8 @@ OptionalElementLen = (UINT)Elem->MsgLen - sizeof(HEADER_802_11) - 4;
- 
+@@ -3378,6 +3416,8 @@ VOID ReceiveWNMNotifyReq(IN PRTMP_ADAPTE
+ 		Elem->MsgLen, MAC2STR(WNMFrame->Hdr.Addr1));
  #ifdef MAP_R2
  	for (APIndex = 0; APIndex < MAX_MBSSID_NUM(pAd); APIndex++) {
 +		if (!pAd->ApCfg.MBSSID[APIndex].wdev.if_dev)
@@ -486,7 +516,7 @@ index 5ba6d43..3c2c5f1 100644
  		if (MAC_ADDR_EQUAL(WNMFrame->Hdr.Addr3, pAd->ApCfg.MBSSID[APIndex].wdev.bssid)) {
  			pWNMCtrl = &pAd->ApCfg.MBSSID[APIndex].WNMCtrl;
  			break;
-@@ -3563,6 +3603,8 @@ OptionalElementLen = (UINT)Elem->MsgLen - sizeof(HEADER_802_11) - 4;
+@@ -3390,6 +3430,8 @@ VOID ReceiveWNMNotifyReq(IN PRTMP_ADAPTE
  	}
  
  	NetDev = pAd->ApCfg.MBSSID[APIndex].wdev.if_dev;
@@ -494,8 +524,8 @@ index 5ba6d43..3c2c5f1 100644
 +		return;
  
  	VarLen = Elem->MsgLen -
- 		(sizeof(HEADER_802_11) + sizeof(WNMFrame->Category));
-@@ -3573,7 +3615,7 @@ OptionalElementLen = (UINT)Elem->MsgLen - sizeof(HEADER_802_11) - 4;
+ 		(sizeof(HEADER_802_11));
+@@ -3400,7 +3442,7 @@ VOID ReceiveWNMNotifyReq(IN PRTMP_ADAPTE
  							 VarLen);
  #endif
  
@@ -504,7 +534,7 @@ index 5ba6d43..3c2c5f1 100644
  		ElementID = WNMFrame->u.WNM_NOTIFY_REQ.Variable[pos];
  		ElementLen = WNMFrame->u.WNM_NOTIFY_REQ.Variable[pos+1];
  
-@@ -3586,9 +3628,13 @@ OptionalElementLen = (UINT)Elem->MsgLen - sizeof(HEADER_802_11) - 4;
+@@ -3410,9 +3452,13 @@ VOID ReceiveWNMNotifyReq(IN PRTMP_ADAPTE
  
  		switch (ElementID) {
  		case IE_VENDOR_SPECIFIC:
@@ -520,7 +550,7 @@ index 5ba6d43..3c2c5f1 100644
  				if (pWdev && IS_MBO_ENABLE(pWdev)) {
  					switch (ouiType) {
  					/* Non-Preferred Channel Report : NPC Report */
-@@ -3604,6 +3650,8 @@ OptionalElementLen = (UINT)Elem->MsgLen - sizeof(HEADER_802_11) - 4;
+@@ -3428,6 +3474,8 @@ VOID ReceiveWNMNotifyReq(IN PRTMP_ADAPTE
  							, bIndicateNPC);
  						break;
  					case MBO_OUI_CELLULAR_DATA_CAPABILITY:
@@ -529,7 +559,7 @@ index 5ba6d43..3c2c5f1 100644
  						MboStaInfoCDC.cdc = WNMFrame->u.WNM_NOTIFY_REQ.Variable[pos+4];
  						MboStaInfoCDC.npc_num = 0;
  						MboIndicateStaInfoToDaemon(pAd
-@@ -3653,7 +3701,12 @@ VOID ReceiveWNMNotifyRsp(IN PRTMP_ADAPTER pAd,
+@@ -3477,7 +3525,12 @@ VOID ReceiveWNMNotifyRsp(IN PRTMP_ADAPTE
  	BOOLEAN IsFound = FALSE, Cancelled;
  	printk("%s\n", __func__);
  
@@ -542,11 +572,9 @@ index 5ba6d43..3c2c5f1 100644
  		if (MAC_ADDR_EQUAL(WNMFrame->Hdr.Addr3, pAd->ApCfg.MBSSID[APIndex].wdev.bssid)) {
  			pWNMCtrl = &pAd->ApCfg.MBSSID[APIndex].WNMCtrl;
  			break;
-diff --git a/mt_wifi/embedded/common/cmm_data.c b/mt_wifi/embedded/common/cmm_data.c
-index 61b3455..525e225 100644
 --- a/mt_wifi/embedded/common/cmm_data.c
 +++ b/mt_wifi/embedded/common/cmm_data.c
-@@ -4164,15 +4164,19 @@ VOID de_fragment_data_pkt(RTMP_ADAPTER *pAd, RX_BLK *pRxBlk)
+@@ -4044,15 +4044,19 @@ VOID de_fragment_data_pkt(RTMP_ADAPTER *
  #ifdef HDR_TRANS_RX_SUPPORT
  			if (RX_BLK_TEST_FLAG(pRxBlk, fRX_HDR_TRANS)) {
  				pAd->FragFrame.RxSize = DataSize + RXWISize;
@@ -570,8 +598,6 @@ index 61b3455..525e225 100644
  				pAd->FragFrame.Header_802_3 = FALSE;
  			}
  
-diff --git a/mt_wifi/embedded/ap/ap_ftkd.c b/mt_wifi/embedded/ap/ap_ftkd.c
-index 971e26d..018bb34 100644
 --- a/mt_wifi/embedded/ap/ap_ftkd.c
 +++ b/mt_wifi/embedded/ap/ap_ftkd.c
 @@ -297,6 +297,26 @@ VOID TYPE_FUNC FT_KDP_EventInform(
@@ -601,11 +627,9 @@ index 971e26d..018bb34 100644
  #ifndef FT_KDP_FUNC_SOCK_COMM
  	if (CHECK_PID_LEGALITY(pObj->IappPid)) {
  		/* valid, can do next step */
-diff --git a/mt_wifi/embedded/common/gas.c b/mt_wifi/embedded/common/gas.c
-index 61cbc95..8969320 100644
 --- a/mt_wifi/embedded/common/gas.c
 +++ b/mt_wifi/embedded/common/gas.c
-@@ -107,8 +107,14 @@ void wext_send_locationIE_to_daemon_event(PNET_DEV net_dev, const char *location
+@@ -107,8 +107,14 @@ void wext_send_locationIE_to_daemon_even
  	u16 buflen = 0;
  	char *buf;
  
@@ -620,7 +644,7 @@ index 61cbc95..8969320 100644
  	NdisZeroMemory(buf, buflen);
  	query_data = (struct location_IE *)buf;
  	/* query_data->ifindex = RtmpOsGetNetIfIndex(net_dev); */
-@@ -138,8 +144,14 @@ void wext_send_anqp_req_event(PNET_DEV net_dev, const char *peer_mac_addr,
+@@ -138,8 +144,14 @@ void wext_send_anqp_req_event(PNET_DEV n
  	UINT16 buflen = 0;
  	char *buf;
  
@@ -720,11 +744,9 @@ index 61cbc95..8969320 100644
  	MTWF_DBG(pAd, DBG_CAT_PROTO, CATPROTO_WNM, DBG_LVL_INFO,
  		"Addr2 = "MACSTR", Dialog Token = %d\n",
  		MAC2STR(GASFrame->Hdr.Addr2), GASFrame->u.GAS_CB_REQ.DialogToken);
-diff --git a/mt_wifi/embedded/common/cmm_sanity.c b/mt_wifi/embedded/common/cmm_sanity.c
-index 3effddb..e75fc78 100644
 --- a/mt_wifi/embedded/common/cmm_sanity.c
 +++ b/mt_wifi/embedded/common/cmm_sanity.c
-@@ -1411,9 +1411,16 @@ BOOLEAN PeerBeaconAndProbeRspSanity(
+@@ -1325,9 +1325,16 @@ BOOLEAN PeerBeaconAndProbeRspSanity(
  			while (ch_sw_wrp_len > 0) {
  				len_subelement = *(subelement + 1);
  
@@ -742,8 +764,6 @@ index 3effddb..e75fc78 100644
  					MTWF_DBG(pAd, DBG_CAT_MLME, DBG_SUBCAT_ALL, DBG_LVL_DEBUG,
  						"%s:%d Rx IE_WIDE_BW_CH_SWITCH, width:%u, CCFS0:%u, CCFS1%u\n", __func__,
  						__LINE__, ie_list->cmm_ies.wb_info.new_ch_width, ie_list->cmm_ies.wb_info.center_freq_1,
-diff --git a/mt_wifi/embedded/common/rrm_sanity.c b/mt_wifi/embedded/common/rrm_sanity.c
-index 6f92a7a..8bc1b5a 100644
 --- a/mt_wifi/embedded/common/rrm_sanity.c
 +++ b/mt_wifi/embedded/common/rrm_sanity.c
 @@ -50,7 +50,10 @@ BOOLEAN RRM_PeerNeighborReqSanity(
@@ -790,58 +810,3 @@ index 6f92a7a..8bc1b5a 100644
  			MTWF_DBG(pAd, DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_INFO,
  						"%s - Got STA Measurement Request\n", __func__);
  			pRrmCfg->PeerMeasurementToken = eid_ptr->Octet[0];
-diff --git a/mt_wifi/embedded/security/sae.c b/mt_wifi/embedded/security/sae.c
---- a/mt_wifi/embedded/security/sae.c
-+++ b/mt_wifi/embedded/security/sae.c
-@@ -1145,6 +1145,8 @@
- 				if (pSaeIns->connect_type == SAE_CONNECTION_TYPE_LOOPING) {
- 					delete_sae_instance(pSaeIns);
- 					pSaeIns = NULL;
-+				} else {
-+					pSaeIns->removable = TRUE;
- 				}
- 				break;
- 			}
-@@ -1180,6 +1182,7 @@
- 			break;
- 		} else if (res == SAE_SILENTLY_DISCARDED) {
- 			delete_sae_instance(pSaeIns);
-+			pSaeIns = NULL;
- 			goto unfinished;
- 		} else if (res != MLME_SUCCESS) {
- 			if ((pSaeIns->state == SAE_NOTHING) || (pSaeIns->state == SAE_COMMITTED)) {
-@@ -1244,6 +1247,10 @@
- 
- 		if (!token && sae_using_anti_clogging(pSaeCfg) && !allow_reuse) {
- 			sae_build_token_req(pAd, pSaeIns, data, &data_len);
-+			if (pSaeIns->state == SAE_NOTHING) {
-+				delete_sae_instance(pSaeIns);
-+				pSaeIns = NULL;
-+			}
- 			res = MLME_ANTI_CLOGGING_TOKEN_REQ;
- 			break;
- 		}
-@@ -1251,7 +1258,12 @@
- 		if (pSaeIns->connect_type == SAE_CONNECTION_TYPE_SAEPK)
- 			pSaeIns->sae_pk_ptr = sae_pk;
- 
-+		pSaeIns->removable = FALSE;
- 		res = sae_sm_step(pAd, pSaeIns, auth_seq, allow_reuse);
-+		if (res != MLME_SUCCESS && pSaeIns->state == SAE_NOTHING) {
-+			delete_sae_instance(pSaeIns);
-+			pSaeIns = NULL;
-+		}
- 		MTWF_DBG(pAd, DBG_CAT_SEC, CATSEC_SAE, DBG_LVL_DEBUG,
- 				 " SAE_COMMIT_SEQ, res(sae_sm_step) = %d\n", res);
- 		break;
-@@ -1569,9 +1581,7 @@
- 
- 	RT_HMAC_SHA256(SaeCfg->token_key, SAE_TOKEN_KEY_LEN, pSaeIns->peer_mac,
- 		MAC_ADDR_LEN, hash, SHA256_DIGEST_SIZE);
--	if (hash[0] <= 0 || hash[0] >= sizeof(SaeCfg->comeback_pending_idx))
--		return -1;
--	*idx = hash[0];
-+	*idx = hash[0] % (sizeof(SaeCfg->comeback_pending_idx) / sizeof(SaeCfg->comeback_pending_idx[0]));
- 	return 0;
- }
- 
