@@ -131,10 +131,12 @@
  		/*		SendSingalToDaemon(SIGUSR2, pObj->IappPid); */
 --- a/mt_wifi/embedded/mgmt/mgmt_entrytb.c
 +++ b/mt_wifi/embedded/mgmt/mgmt_entrytb.c
-@@ -1744,6 +1744,11 @@ BOOLEAN MacTableDeleteEntry(RTMP_ADAPTER
+@@ -1744,6 +1744,13 @@ BOOLEAN MacTableDeleteEntry(RTMP_ADAPTER
  	/*disconnect first*/
  	mac_entry_disconn_act(pAd, pEntry);
  
++	VOID delete_saeinstance_entry(IN SAE_CFG *pSaeCfg, IN MAC_TABLE_ENTRY *pEntry);
++
 +#ifdef DOT11_SAE_SUPPORT
 +	if (IS_ENTRY_CLIENT(pEntry) && MAC_ADDR_EQUAL(pEntry->Addr, pAddr))
 +		delete_saeinstance_entry(&pAd->SaeCfg, pEntry);
