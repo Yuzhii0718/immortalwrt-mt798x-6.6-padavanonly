@@ -212,7 +212,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	unregister_pernet_device(&pppoe_net_ops);
 --- a/net/ipv4/af_inet.c
 +++ b/net/ipv4/af_inet.c
-@@ -1587,6 +1587,7 @@ out:
+@@ -1589,6 +1589,7 @@ out:
  
  	return pp;
  }
@@ -220,7 +220,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  static struct sk_buff *ipip_gro_receive(struct list_head *head,
  					struct sk_buff *skb)
-@@ -1672,6 +1673,7 @@ int inet_gro_complete(struct sk_buff *sk
+@@ -1674,6 +1675,7 @@ int inet_gro_complete(struct sk_buff *sk
  out:
  	return err;
  }
@@ -230,7 +230,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  {
 --- a/net/ipv6/ip6_offload.c
 +++ b/net/ipv6/ip6_offload.c
-@@ -325,6 +325,7 @@ out:
+@@ -322,6 +322,7 @@ out:
  
  	return pp;
  }
@@ -238,7 +238,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  static struct sk_buff *sit_ip6ip6_gro_receive(struct list_head *head,
  					      struct sk_buff *skb)
-@@ -406,6 +407,7 @@ INDIRECT_CALLABLE_SCOPE int ipv6_gro_com
+@@ -377,6 +378,7 @@ INDIRECT_CALLABLE_SCOPE int ipv6_gro_com
  out:
  	return err;
  }
