@@ -12,7 +12,7 @@
  /*---------------------------- Module parameters ----------------------------*/
  
  /* monitor all links that often (in milliseconds). <=0 disables monitoring */
-@@ -5939,6 +5942,35 @@ out:
+@@ -5943,6 +5946,35 @@ out:
  	return ret;
  }
  
@@ -48,7 +48,7 @@
  static const struct ethtool_ops bond_ethtool_ops = {
  	.get_drvinfo		= bond_ethtool_get_drvinfo,
  	.get_link		= ethtool_op_get_link,
-@@ -5980,6 +6012,9 @@ static const struct net_device_ops bond_
+@@ -5984,6 +6016,9 @@ static const struct net_device_ops bond_
  	.ndo_xdp_get_xmit_slave = bond_xdp_get_xmit_slave,
  	.ndo_hwtstamp_get	= bond_hwtstamp_get,
  	.ndo_hwtstamp_set	= bond_hwtstamp_set,

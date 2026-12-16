@@ -34,7 +34,7 @@ Subject: [PATCH 7/9] mtkhnat-add-support-for-virtual-interface-acceleration.patc
  	u8 eth_src[ETH_ALEN];
 --- a/net/8021q/vlan_dev.c
 +++ b/net/8021q/vlan_dev.c
-@@ -808,6 +808,7 @@ static int vlan_dev_flow_offload_check(s
+@@ -818,6 +818,7 @@ static int vlan_dev_flow_offload_check(s
  	path->flags |= BIT(DEV_PATH_VLAN);
  	path->vlan_proto = vlan->vlan_proto;
  	path->vlan_id = vlan->vlan_id;

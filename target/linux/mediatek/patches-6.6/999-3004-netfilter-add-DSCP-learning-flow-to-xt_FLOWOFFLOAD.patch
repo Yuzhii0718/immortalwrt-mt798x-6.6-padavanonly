@@ -243,7 +243,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	nf_ct_tstamp_ext_add(ct, GFP_ATOMIC);
  	nf_ct_labels_ext_add(ct);
  
-@@ -2806,6 +2808,7 @@ int nf_conntrack_init_net(struct net *ne
+@@ -2807,6 +2809,7 @@ int nf_conntrack_init_net(struct net *ne
  		goto err_expect;
  
  	nf_conntrack_acct_pernet_init(net);
@@ -325,7 +325,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  /* return 0 on success, 1 in case of error */
  static int ct_seq_show(struct seq_file *s, void *v)
  {
-@@ -343,6 +356,8 @@ static int ct_seq_show(struct seq_file *
+@@ -346,6 +359,8 @@ static int ct_seq_show(struct seq_file *
  
  	seq_print_acct(s, ct, IP_CT_DIR_ORIGINAL);
  
@@ -334,7 +334,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	if (!(test_bit(IPS_SEEN_REPLY_BIT, &ct->status)))
  		seq_puts(s, "[UNREPLIED] ");
  
-@@ -352,6 +367,8 @@ static int ct_seq_show(struct seq_file *
+@@ -355,6 +370,8 @@ static int ct_seq_show(struct seq_file *
  
  	seq_print_acct(s, ct, IP_CT_DIR_REPLY);
  
@@ -343,7 +343,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	if (test_bit(IPS_HW_OFFLOAD_BIT, &ct->status))
  		seq_puts(s, "[HW_OFFLOAD] ");
  	else if (test_bit(IPS_OFFLOAD_BIT, &ct->status))
-@@ -612,6 +629,7 @@ enum nf_ct_sysctl_index {
+@@ -615,6 +632,7 @@ enum nf_ct_sysctl_index {
  	NF_SYSCTL_CT_EXPECT_MAX,
  	NF_SYSCTL_CT_NAT_MODE,
  	NF_SYSCTL_CT_ACCT,
@@ -351,7 +351,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  #ifdef CONFIG_NF_CONNTRACK_EVENTS
  	NF_SYSCTL_CT_EVENTS,
  #endif
-@@ -735,6 +753,15 @@ static struct ctl_table nf_ct_sysctl_tab
+@@ -738,6 +756,15 @@ static struct ctl_table nf_ct_sysctl_tab
  		.maxlen		= sizeof(u8),
  		.mode		= 0644,
  		.proc_handler	= proc_dou8vec_minmax,

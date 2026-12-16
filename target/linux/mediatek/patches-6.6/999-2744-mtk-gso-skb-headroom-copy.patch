@@ -18,7 +18,7 @@
  static inline void dev_base_seq_inc(struct net *net)
  {
  	while (++net->dev_base_seq == 0)
-@@ -3797,6 +3800,9 @@ static struct sk_buff *validate_xmit_skb
+@@ -3809,6 +3812,9 @@ static struct sk_buff *validate_xmit_skb
  		if (IS_ERR(segs)) {
  			goto out_kfree_skb;
  		} else if (segs) {

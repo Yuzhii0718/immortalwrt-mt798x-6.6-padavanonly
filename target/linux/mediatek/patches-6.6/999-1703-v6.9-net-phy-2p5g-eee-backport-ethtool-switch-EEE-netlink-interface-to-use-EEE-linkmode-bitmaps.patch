@@ -1,6 +1,6 @@
 --- a/drivers/net/dsa/b53/b53_common.c
 +++ b/drivers/net/dsa/b53/b53_common.c
-@@ -1350,7 +1350,7 @@ static void b53_adjust_link(struct dsa_s
+@@ -1354,7 +1354,7 @@ static void b53_adjust_link(struct dsa_s
  			    struct phy_device *phydev)
  {
  	struct b53_device *dev = ds->priv;
@@ -9,7 +9,7 @@
  	u8 rgmii_ctrl = 0, reg = 0, off;
  	bool tx_pause = false;
  	bool rx_pause = false;
-@@ -2379,10 +2379,10 @@ int b53_eee_init(struct dsa_switch *ds,
+@@ -2477,10 +2477,10 @@ int b53_eee_init(struct dsa_switch *ds,
  }
  EXPORT_SYMBOL(b53_eee_init);
  
@@ -22,7 +22,7 @@
  	u16 reg;
  
  	if (is5325(dev) || is5365(dev) || is63xx(dev))
-@@ -2396,10 +2396,10 @@ int b53_get_mac_eee(struct dsa_switch *d
+@@ -2494,10 +2494,10 @@ int b53_get_mac_eee(struct dsa_switch *d
  }
  EXPORT_SYMBOL(b53_get_mac_eee);
  
@@ -37,16 +37,16 @@
  		return -EOPNOTSUPP;
 --- a/drivers/net/dsa/b53/b53_priv.h
 +++ b/drivers/net/dsa/b53/b53_priv.h
-@@ -95,7 +95,7 @@ struct b53_pcs {
- 
- struct b53_port {
+@@ -97,7 +97,7 @@ struct b53_port {
+ 	/* References to each egress/ingress mirror source mask bit. */
+ 	unsigned int mirror_count[2];
  	u16		vlan_ctl_mask;
 -	struct ethtool_eee eee;
 +	struct ethtool_keee eee;
  };
  
  struct b53_vlan {
-@@ -398,7 +398,7 @@ void b53_disable_port(struct dsa_switch
+@@ -402,7 +402,7 @@ void b53_disable_port(struct dsa_switch
  void b53_brcm_hdr_setup(struct dsa_switch *ds, int port);
  void b53_eee_enable_set(struct dsa_switch *ds, int port, bool enable);
  int b53_eee_init(struct dsa_switch *ds, int port, struct phy_device *phy);
@@ -286,7 +286,7 @@
  		DP(BNX2X_MSG_ETHTOOL,
 --- a/drivers/net/ethernet/broadcom/bnxt/bnxt.c
 +++ b/drivers/net/ethernet/broadcom/bnxt/bnxt.c
-@@ -9697,10 +9697,10 @@ static int bnxt_hwrm_phy_qcaps(struct bn
+@@ -9694,10 +9694,10 @@ static int bnxt_hwrm_phy_qcaps(struct bn
  
  	bp->phy_flags = resp->flags | (le16_to_cpu(resp->flags2) << 8);
  	if (resp->flags & PORT_PHY_QCAPS_RESP_FLAGS_EEE_SUPPORTED) {
@@ -299,7 +299,7 @@
  		bp->lpi_tmr_lo = le32_to_cpu(resp->tx_lpi_timer_low) &
  				 PORT_PHY_QCAPS_RESP_TX_LPI_TIMER_LOW_MASK;
  		bp->lpi_tmr_hi = le32_to_cpu(resp->valid_tx_lpi_timer_high) &
-@@ -9803,7 +9803,7 @@ int bnxt_update_link(struct bnxt *bp, bo
+@@ -9800,7 +9800,7 @@ int bnxt_update_link(struct bnxt *bp, bo
  	link_info->module_status = resp->module_status;
  
  	if (bp->phy_flags & BNXT_PHY_FL_EEE_CAP) {
@@ -308,7 +308,7 @@
  		u16 fw_speeds;
  
  		eee->eee_active = 0;
-@@ -9812,7 +9812,7 @@ int bnxt_update_link(struct bnxt *bp, bo
+@@ -9809,7 +9809,7 @@ int bnxt_update_link(struct bnxt *bp, bo
  			eee->eee_active = 1;
  			fw_speeds = le16_to_cpu(
  				resp->link_partner_adv_eee_link_speed_mask);
@@ -317,7 +317,7 @@
  				_bnxt_fw_to_ethtool_adv_spds(fw_speeds, 0);
  		}
  
-@@ -9823,7 +9823,7 @@ int bnxt_update_link(struct bnxt *bp, bo
+@@ -9820,7 +9820,7 @@ int bnxt_update_link(struct bnxt *bp, bo
  				eee->eee_enabled = 1;
  
  			fw_speeds = le16_to_cpu(resp->adv_eee_link_speed_mask);
@@ -326,7 +326,7 @@
  				_bnxt_fw_to_ethtool_adv_spds(fw_speeds, 0);
  
  			if (resp->eee_config_phy_addr &
-@@ -9997,7 +9997,7 @@ int bnxt_hwrm_set_pause(struct bnxt *bp)
+@@ -9994,7 +9994,7 @@ int bnxt_hwrm_set_pause(struct bnxt *bp)
  static void bnxt_hwrm_set_eee(struct bnxt *bp,
  			      struct hwrm_port_phy_cfg_input *req)
  {
@@ -335,7 +335,7 @@
  
  	if (eee->eee_enabled) {
  		u16 eee_speeds;
-@@ -10009,7 +10009,7 @@ static void bnxt_hwrm_set_eee(struct bnx
+@@ -10006,7 +10006,7 @@ static void bnxt_hwrm_set_eee(struct bnx
  			flags |= PORT_PHY_CFG_REQ_FLAGS_EEE_TX_LPI_DISABLE;
  
  		req->flags |= cpu_to_le32(flags);
@@ -344,7 +344,7 @@
  		req->eee_link_speed_mask = cpu_to_le16(eee_speeds);
  		req->tx_lpi_timer = cpu_to_le32(eee->tx_lpi_timer);
  	} else {
-@@ -10437,7 +10437,7 @@ static void bnxt_hwmon_open(struct bnxt
+@@ -10434,7 +10434,7 @@ static void bnxt_hwmon_open(struct bnxt
  
  static bool bnxt_eee_config_ok(struct bnxt *bp)
  {
@@ -353,7 +353,7 @@
  	struct bnxt_link_info *link_info = &bp->link_info;
  
  	if (!(bp->phy_flags & BNXT_PHY_FL_EEE_CAP))
-@@ -10451,8 +10451,8 @@ static bool bnxt_eee_config_ok(struct bn
+@@ -10448,8 +10448,8 @@ static bool bnxt_eee_config_ok(struct bn
  			eee->eee_enabled = 0;
  			return false;
  		}
@@ -768,7 +768,7 @@
  
 --- a/drivers/net/ethernet/intel/i40e/i40e_ethtool.c
 +++ b/drivers/net/ethernet/intel/i40e/i40e_ethtool.c
-@@ -5641,7 +5641,7 @@ static int i40e_get_module_eeprom(struct
+@@ -5646,7 +5646,7 @@ static int i40e_get_module_eeprom(struct
  	return 0;
  }
  
@@ -777,7 +777,7 @@
  {
  	struct i40e_netdev_priv *np = netdev_priv(netdev);
  	struct i40e_aq_get_phy_abilities_resp phy_cfg;
-@@ -5661,16 +5661,16 @@ static int i40e_get_eee(struct net_devic
+@@ -5666,16 +5666,16 @@ static int i40e_get_eee(struct net_devic
  	if (phy_cfg.eee_capability == 0)
  		return -EOPNOTSUPP;
  
@@ -798,7 +798,7 @@
  	edata->tx_lpi_enabled = pf->stats.tx_lpi_status;
  
  	edata->eee_active = pf->stats.tx_lpi_status && pf->stats.rx_lpi_status;
-@@ -5679,7 +5679,7 @@ static int i40e_get_eee(struct net_devic
+@@ -5684,7 +5684,7 @@ static int i40e_get_eee(struct net_devic
  }
  
  static int i40e_is_eee_param_supported(struct net_device *netdev,
@@ -807,7 +807,7 @@
  {
  	struct i40e_netdev_priv *np = netdev_priv(netdev);
  	struct i40e_vsi *vsi = np->vsi;
-@@ -5688,7 +5688,7 @@ static int i40e_is_eee_param_supported(s
+@@ -5693,7 +5693,7 @@ static int i40e_is_eee_param_supported(s
  		u32 value;
  		const char *name;
  	} param[] = {
@@ -816,7 +816,7 @@
  		{edata->tx_lpi_timer, "tx-timer"},
  		{edata->tx_lpi_enabled != pf->stats.tx_lpi_status, "tx-lpi"}
  	};
-@@ -5706,7 +5706,7 @@ static int i40e_is_eee_param_supported(s
+@@ -5711,7 +5711,7 @@ static int i40e_is_eee_param_supported(s
  	return 0;
  }
  
