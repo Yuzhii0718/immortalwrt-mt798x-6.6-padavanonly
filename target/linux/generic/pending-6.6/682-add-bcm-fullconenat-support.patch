@@ -301,7 +301,7 @@
  }
 --- a/net/netfilter/nf_conntrack_expect.c
 +++ b/net/netfilter/nf_conntrack_expect.c
-@@ -780,7 +780,11 @@ void nf_conntrack_expect_pernet_fini(str
+@@ -789,7 +789,11 @@ void nf_conntrack_expect_pernet_fini(str
  int nf_conntrack_expect_init(void)
  {
  	if (!nf_ct_expect_hsize) {
