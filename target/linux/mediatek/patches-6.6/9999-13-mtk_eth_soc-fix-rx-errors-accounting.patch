@@ -1,0 +1,60 @@
+From: Yuzhii0718 <admin@yuzhii0718.eu.org>
+Date: Thu, 10 Dec 2026 20:00:00 +0800
+Subject: [PATCH] net: ethernet: mtk_eth_soc: do not report RX_CERCNT as rx_errors
+
+RX_CERCNT (GDM MIB offset 0x20) is a checksum error counter: it counts
+frames whose IP header or L4 checksum did not validate.  Those frames are
+received by the MAC like any other frame and are handed to the stack, where
+ip_rcv() drops them and accounts them as InHdrErrors.
+
+Folding the counter into netdev rx_errors therefore made "ip -s link" and
+/proc/net/dev report receive errors that never happened at the MAC level.
+On MT7986 that is very visible because the real MAC error counters are
+reported separately and stay at zero:
+
+	rx_fcs_errors        0
+	rx_short_errors      0
+	rx_long_errors       0
+	rx_overflow          0
+	rx_checksum_errors  16	(CERCNT, 64M packets over 4.2 days)
+
+while a software re-check of 44.9M received frames found zero frames with a
+bad L4 checksum (and the TCP stack saw InCsumErrors=0).  The 16 frames were
+IP header checksum failures, matching the IP stack's own InHdrErrors
+counter, i.e. they are already accounted for by the protocol stack.
+
+Keep rx_errors limited to the real MAC error counters and leave RX_CERCNT
+where it belongs, as rx_checksum_errors in ethtool -S, so nothing is hidden
+and the netdev counters stay meaningful.
+
+MT7628 has no separate error counters (its only one is MT7628_SDM_CS_ERR),
+so keep the old mapping there.
+
+Signed-off-by: Yuzhii0718 <admin@yuzhii0718.eu.org>
+---
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+@@ -1561,7 +1561,22 @@ static void mtk_get_stats64(struct net_d
+ 			hw_stats->rx_long_errors;
+ 		storage->rx_over_errors = hw_stats->rx_overflow;
+ 		storage->rx_crc_errors = hw_stats->rx_fcs_errors;
+-		storage->rx_errors = hw_stats->rx_checksum_errors;
++		/*
++		 * RX_CERCNT counts frames whose IP header / L4 checksum did not
++		 * validate.  The MAC still receives them intact and the IP stack
++		 * accounts (and drops) them as InHdrErrors, so folding the counter
++		 * into rx_errors made "ip -s link" report phantom MAC level
++		 * receive errors.  rx_errors has to aggregate the real MAC error
++		 * counters only; RX_CERCNT stays visible as rx_checksum_errors
++		 * through ethtool -S.
++		 */
++		if (MTK_HAS_CAPS(mac->hw->soc->caps, MTK_SOC_MT7628))
++			storage->rx_errors = hw_stats->rx_checksum_errors;
++		else
++			storage->rx_errors = hw_stats->rx_fcs_errors +
++					     hw_stats->rx_short_errors +
++					     hw_stats->rx_long_errors +
++					     hw_stats->rx_overflow;
+ 		storage->tx_aborted_errors = hw_stats->tx_skip;
+ 	} while (u64_stats_fetch_retry(&hw_stats->syncp, start));
+ 
