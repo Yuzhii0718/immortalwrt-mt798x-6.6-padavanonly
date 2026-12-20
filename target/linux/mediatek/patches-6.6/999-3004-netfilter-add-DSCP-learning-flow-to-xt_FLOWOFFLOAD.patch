@@ -261,7 +261,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  #include <net/netfilter/nf_conntrack_zones.h>
  #include <net/netfilter/nf_conntrack_timestamp.h>
  #include <net/netfilter/nf_conntrack_labels.h>
-@@ -2296,6 +2297,7 @@ ctnetlink_create_conntrack(struct net *n
+@@ -2316,6 +2317,7 @@ ctnetlink_create_conntrack(struct net *n
  		goto err2;
  
  	nf_ct_acct_ext_add(ct, GFP_ATOMIC);

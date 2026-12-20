@@ -128,7 +128,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  #endif	/* _LINUX_UDP_H */
 --- a/include/net/ipv6.h
 +++ b/include/net/ipv6.h
-@@ -1176,8 +1176,6 @@ int tcp6_proc_init(struct net *net);
+@@ -1180,8 +1180,6 @@ int tcp6_proc_init(struct net *net);
  void tcp6_proc_exit(struct net *net);
  int udp6_proc_init(struct net *net);
  void udp6_proc_exit(struct net *net);
@@ -1265,7 +1265,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	atomic_inc(&sk->sk_drops);
  	kfree_skb_reason(skb, drop_reason);
  	return -1;
-@@ -2320,19 +2245,24 @@ EXPORT_SYMBOL(udp_sk_rx_dst_set);
+@@ -2321,19 +2246,24 @@ EXPORT_SYMBOL(udp_sk_rx_dst_set);
   */
  static int __udp4_lib_mcast_deliver(struct net *net, struct sk_buff *skb,
  				    struct udphdr  *uh,
@@ -1297,7 +1297,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  
  	if (use_hash2) {
  		hash2_any = ipv4_portaddr_hash(net, htonl(INADDR_ANY), hnum) &
-@@ -2356,10 +2286,8 @@ start_lookup:
+@@ -2357,10 +2287,8 @@ start_lookup:
  
  		if (unlikely(!nskb)) {
  			atomic_inc(&sk->sk_drops);
@@ -1310,7 +1310,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  			continue;
  		}
  		if (udp_queue_rcv_skb(sk, nskb) > 0)
-@@ -2377,8 +2305,7 @@ start_lookup:
+@@ -2378,8 +2306,7 @@ start_lookup:
  			consume_skb(skb);
  	} else {
  		kfree_skb(skb);
@@ -1320,7 +1320,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	}
  	return 0;
  }
-@@ -2388,29 +2315,14 @@ start_lookup:
+@@ -2389,29 +2316,14 @@ start_lookup:
   * Otherwise, csum completion requires checksumming packet body,
   * including udp header and folding it to skb->csum.
   */
@@ -1352,7 +1352,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  							inet_compute_pseudo);
  	if (err)
  		return err;
-@@ -2438,7 +2350,7 @@ static int udp_unicast_rcv_skb(struct so
+@@ -2439,7 +2351,7 @@ static int udp_unicast_rcv_skb(struct so
  {
  	int ret;
  
@@ -1361,7 +1361,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  		skb_checksum_try_convert(skb, IPPROTO_UDP, inet_compute_pseudo);
  
  	ret = udp_queue_rcv_skb(sk, skb);
-@@ -2455,15 +2367,14 @@ static int udp_unicast_rcv_skb(struct so
+@@ -2456,15 +2368,14 @@ static int udp_unicast_rcv_skb(struct so
   *	All we need to do is get the socket, and then do a checksum.
   */
  
@@ -1381,7 +1381,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	bool refcounted;
  	int drop_reason;
  
-@@ -2483,14 +2394,17 @@ int __udp4_lib_rcv(struct sk_buff *skb,
+@@ -2484,14 +2395,17 @@ int __udp4_lib_rcv(struct sk_buff *skb,
  	if (ulen > skb->len)
  		goto short_packet;
  
@@ -1403,7 +1403,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  		goto csum_error;
  
  	sk = inet_steal_sock(net, skb, sizeof(struct udphdr), saddr, uh->source, daddr, uh->dest,
-@@ -2512,10 +2426,9 @@ int __udp4_lib_rcv(struct sk_buff *skb,
+@@ -2513,10 +2427,9 @@ int __udp4_lib_rcv(struct sk_buff *skb,
  	}
  
  	if (rt->rt_flags & (RTCF_BROADCAST|RTCF_MULTICAST))
@@ -1416,7 +1416,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	if (sk)
  		return udp_unicast_rcv_skb(sk, skb, uh);
  no_sk:
-@@ -2528,7 +2441,7 @@ no_sk:
+@@ -2529,7 +2442,7 @@ no_sk:
  		goto csum_error;
  
  	drop_reason = SKB_DROP_REASON_NO_SOCKET;
@@ -1425,7 +1425,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	icmp_send(skb, ICMP_DEST_UNREACH, ICMP_PORT_UNREACH, 0);
  
  	/*
-@@ -2540,8 +2453,7 @@ no_sk:
+@@ -2541,8 +2454,7 @@ no_sk:
  
  short_packet:
  	drop_reason = SKB_DROP_REASON_PKT_TOO_SMALL;
@@ -1435,7 +1435,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  			    &saddr, ntohs(uh->source),
  			    ulen, skb->len,
  			    &daddr, ntohs(uh->dest));
-@@ -2553,13 +2465,12 @@ csum_error:
+@@ -2554,13 +2466,12 @@ csum_error:
  	 * the network is concerned, anyway) as per 4.1.3.4 (MUST).
  	 */
  	drop_reason = SKB_DROP_REASON_UDP_CSUM;
@@ -1452,7 +1452,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	kfree_skb_reason(skb, drop_reason);
  	return 0;
  }
-@@ -2700,12 +2611,7 @@ int udp_v4_early_demux(struct sk_buff *s
+@@ -2701,12 +2612,7 @@ int udp_v4_early_demux(struct sk_buff *s
  	return 0;
  }
  
@@ -1466,7 +1466,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  {
  	struct udp_sock *up = udp_sk(sk);
  	bool slow = lock_sock_fast(sk);
-@@ -2736,7 +2642,6 @@ int udp_lib_setsockopt(struct sock *sk,
+@@ -2737,7 +2643,6 @@ int udp_lib_setsockopt(struct sock *sk,
  	struct udp_sock *up = udp_sk(sk);
  	int val, valbool;
  	int err = 0;
@@ -1474,7 +1474,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  
  	if (level == SOL_SOCKET) {
  		err = sk_setsockopt(sk, level, optname, optval, optlen);
-@@ -2819,36 +2724,6 @@ int udp_lib_setsockopt(struct sock *sk,
+@@ -2820,36 +2725,6 @@ int udp_lib_setsockopt(struct sock *sk,
  		udp_assign_bit(ACCEPT_L4, sk, valbool);
  		break;
  
@@ -1511,7 +1511,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	default:
  		err = -ENOPROTOOPT;
  		break;
-@@ -2858,10 +2733,10 @@ int udp_lib_setsockopt(struct sock *sk,
+@@ -2859,10 +2734,10 @@ int udp_lib_setsockopt(struct sock *sk,
  }
  EXPORT_SYMBOL(udp_lib_setsockopt);
  
@@ -1524,7 +1524,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  		return udp_lib_setsockopt(sk, level, optname,
  					  optval, optlen,
  					  udp_push_pending_frames);
-@@ -2907,16 +2782,6 @@ int udp_lib_getsockopt(struct sock *sk,
+@@ -2908,16 +2783,6 @@ int udp_lib_getsockopt(struct sock *sk,
  		val = udp_test_bit(GRO_ENABLED, sk);
  		break;
  
@@ -1541,7 +1541,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	default:
  		return -ENOPROTOOPT;
  	}
-@@ -2929,10 +2794,10 @@ int udp_lib_getsockopt(struct sock *sk,
+@@ -2930,10 +2795,10 @@ int udp_lib_getsockopt(struct sock *sk,
  }
  EXPORT_SYMBOL(udp_lib_getsockopt);
  
@@ -1554,7 +1554,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  		return udp_lib_getsockopt(sk, level, optname, optval, optlen);
  	return ip_getsockopt(sk, level, optname, optval, optlen);
  }
-@@ -3025,7 +2890,6 @@ struct proto udp_prot = {
+@@ -3026,7 +2891,6 @@ struct proto udp_prot = {
  	.sysctl_wmem_offset	= offsetof(struct net, ipv4.sysctl_udp_wmem_min),
  	.sysctl_rmem_offset	= offsetof(struct net, ipv4.sysctl_udp_rmem_min),
  	.obj_size		= sizeof(struct udp_sock),
@@ -1562,7 +1562,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	.diag_destroy		= udp_abort,
  };
  EXPORT_SYMBOL(udp_prot);
-@@ -3046,19 +2910,6 @@ static bool seq_sk_match(struct seq_file
+@@ -3047,19 +2911,6 @@ static bool seq_sk_match(struct seq_file
  #ifdef CONFIG_BPF_SYSCALL
  static const struct seq_operations bpf_iter_udp_seq_ops;
  #endif
@@ -1582,7 +1582,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  
  static struct sock *udp_get_first(struct seq_file *seq, int start)
  {
-@@ -3067,7 +2918,7 @@ static struct sock *udp_get_first(struct
+@@ -3068,7 +2919,7 @@ static struct sock *udp_get_first(struct
  	struct udp_table *udptable;
  	struct sock *sk;
  
@@ -1591,7 +1591,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  
  	for (state->bucket = start; state->bucket <= udptable->mask;
  	     ++state->bucket) {
-@@ -3099,7 +2950,7 @@ static struct sock *udp_get_next(struct
+@@ -3100,7 +2951,7 @@ static struct sock *udp_get_next(struct
  	} while (sk && !seq_sk_match(seq, sk));
  
  	if (!sk) {
@@ -1600,7 +1600,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  
  		if (state->bucket <= udptable->mask)
  			spin_unlock_bh(&udptable->hash[state->bucket].lock);
-@@ -3147,7 +2998,7 @@ void udp_seq_stop(struct seq_file *seq,
+@@ -3148,7 +2999,7 @@ void udp_seq_stop(struct seq_file *seq,
  	struct udp_iter_state *state = seq->private;
  	struct udp_table *udptable;
  
@@ -1609,7 +1609,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  
  	if (state->bucket <= udptable->mask)
  		spin_unlock_bh(&udptable->hash[state->bucket].lock);
-@@ -3176,7 +3027,7 @@ static void udp4_format_sock(struct sock
+@@ -3177,7 +3028,7 @@ static void udp4_format_sock(struct sock
  		atomic_read(&sp->sk_drops));
  }
  
@@ -1618,7 +1618,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  {
  	seq_setwidth(seq, 127);
  	if (v == SEQ_START_TOKEN)
-@@ -3230,7 +3081,7 @@ static struct sock *bpf_iter_udp_batch(s
+@@ -3231,7 +3082,7 @@ static struct sock *bpf_iter_udp_batch(s
  	if (iter->st_bucket_done)
  		state->bucket++;
  
@@ -1627,7 +1627,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  
  again:
  	/* New batch for the next bucket.
-@@ -3425,17 +3276,15 @@ static unsigned short seq_file_family(co
+@@ -3426,17 +3277,15 @@ static unsigned short seq_file_family(co
  	return afinfo->family;
  }
  
@@ -1646,7 +1646,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  };
  
  static int __net_init udp4_proc_init_net(struct net *net)
-@@ -3485,7 +3334,7 @@ static int __init set_uhash_entries(char
+@@ -3486,7 +3335,7 @@ static int __init set_uhash_entries(char
  }
  __setup("uhash_entries=", set_uhash_entries);
  
@@ -2592,7 +2592,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	atomic_inc(&sk->sk_drops);
  	kfree_skb_reason(skb, drop_reason);
  	return -1;
-@@ -907,19 +868,26 @@ static void udp6_csum_zero_error(struct
+@@ -908,19 +869,26 @@ static void udp6_csum_zero_error(struct
   * so we don't need to lock the hashes.
   */
  static int __udp6_lib_mcast_deliver(struct net *net, struct sk_buff *skb,
@@ -2626,7 +2626,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  
  	if (use_hash2) {
  		hash2_any = ipv6_portaddr_hash(net, &in6addr_any, hnum) &
-@@ -947,10 +915,8 @@ start_lookup:
+@@ -948,10 +916,8 @@ start_lookup:
  		nskb = skb_clone(skb, GFP_ATOMIC);
  		if (unlikely(!nskb)) {
  			atomic_inc(&sk->sk_drops);
@@ -2639,7 +2639,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  			continue;
  		}
  
-@@ -969,8 +935,7 @@ start_lookup:
+@@ -970,8 +936,7 @@ start_lookup:
  			consume_skb(skb);
  	} else {
  		kfree_skb(skb);
@@ -2649,7 +2649,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	}
  	return 0;
  }
-@@ -989,7 +954,7 @@ static int udp6_unicast_rcv_skb(struct s
+@@ -990,7 +955,7 @@ static int udp6_unicast_rcv_skb(struct s
  {
  	int ret;
  
@@ -2658,7 +2658,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  		skb_checksum_try_convert(skb, IPPROTO_UDP, ip6_compute_pseudo);
  
  	ret = udpv6_queue_rcv_skb(sk, skb);
-@@ -1000,8 +965,7 @@ static int udp6_unicast_rcv_skb(struct s
+@@ -1001,8 +966,7 @@ static int udp6_unicast_rcv_skb(struct s
  	return 0;
  }
  
@@ -2668,7 +2668,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  {
  	enum skb_drop_reason reason = SKB_DROP_REASON_NOT_SPECIFIED;
  	const struct in6_addr *saddr, *daddr;
-@@ -1022,26 +986,23 @@ int __udp6_lib_rcv(struct sk_buff *skb,
+@@ -1023,26 +987,23 @@ int __udp6_lib_rcv(struct sk_buff *skb,
  	if (ulen > skb->len)
  		goto short_packet;
  
@@ -2706,7 +2706,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  		goto csum_error;
  
  	/* Check if the socket is already available, e.g. due to early demux */
-@@ -1073,11 +1034,10 @@ int __udp6_lib_rcv(struct sk_buff *skb,
+@@ -1074,11 +1035,10 @@ int __udp6_lib_rcv(struct sk_buff *skb,
  	 *	Multicast receive code
  	 */
  	if (ipv6_addr_is_multicast(daddr))
@@ -2720,7 +2720,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	if (sk) {
  		if (!uh->check && !udp_get_no_check6_rx(sk))
  			goto report_csum_error;
-@@ -1096,7 +1056,7 @@ no_sk:
+@@ -1097,7 +1057,7 @@ no_sk:
  	if (udp_lib_checksum_complete(skb))
  		goto csum_error;
  
@@ -2729,7 +2729,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	icmpv6_send(skb, ICMPV6_DEST_UNREACH, ICMPV6_PORT_UNREACH, 0);
  
  	kfree_skb_reason(skb, reason);
-@@ -1105,8 +1065,7 @@ no_sk:
+@@ -1106,8 +1066,7 @@ no_sk:
  short_packet:
  	if (reason == SKB_DROP_REASON_NOT_SPECIFIED)
  		reason = SKB_DROP_REASON_PKT_TOO_SMALL;
@@ -2739,7 +2739,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  			    saddr, ntohs(uh->source),
  			    ulen, skb->len,
  			    daddr, ntohs(uh->dest));
-@@ -1117,9 +1076,9 @@ report_csum_error:
+@@ -1118,9 +1077,9 @@ report_csum_error:
  csum_error:
  	if (reason == SKB_DROP_REASON_NOT_SPECIFIED)
  		reason = SKB_DROP_REASON_UDP_CSUM;
@@ -2751,7 +2751,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	kfree_skb_reason(skb, reason);
  	return 0;
  }
-@@ -1196,11 +1155,6 @@ void udp_v6_early_demux(struct sk_buff *
+@@ -1197,11 +1156,6 @@ void udp_v6_early_demux(struct sk_buff *
  	}
  }
  
@@ -2763,7 +2763,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  /*
   * Throw away all pending data and cancel the corking. Socket is locked.
   */
-@@ -1292,13 +1246,13 @@ static int udp_v6_send_skb(struct sk_buf
+@@ -1293,13 +1247,13 @@ static int udp_v6_send_skb(struct sk_buf
  			   struct inet_cork *cork)
  {
  	struct sock *sk = skb->sk;
@@ -2782,7 +2782,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  
  	/*
  	 * Create a UDP header
-@@ -1325,7 +1279,7 @@ static int udp_v6_send_skb(struct sk_buf
+@@ -1326,7 +1280,7 @@ static int udp_v6_send_skb(struct sk_buf
  			kfree_skb(skb);
  			return -EINVAL;
  		}
@@ -2791,7 +2791,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  			kfree_skb(skb);
  			return -EIO;
  		}
-@@ -1341,21 +1295,18 @@ static int udp_v6_send_skb(struct sk_buf
+@@ -1342,21 +1296,18 @@ static int udp_v6_send_skb(struct sk_buf
  		}
  	}
  
@@ -2816,7 +2816,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	if (uh->check == 0)
  		uh->check = CSUM_MANGLED_0;
  
-@@ -1363,13 +1314,11 @@ send:
+@@ -1364,13 +1315,11 @@ send:
  	err = ip6_send_skb(skb);
  	if (err) {
  		if (err == -ENOBUFS && !inet6_sk(sk)->recverr) {
@@ -2832,7 +2832,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	}
  	return err;
  }
-@@ -1397,27 +1346,26 @@ out:
+@@ -1398,27 +1347,26 @@ out:
  
  int udpv6_sendmsg(struct sock *sk, struct msghdr *msg, size_t len)
  {
@@ -2871,7 +2871,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	ipcm6_init(&ipc6);
  	ipc6.gso_size = READ_ONCE(up->gso_size);
  	ipc6.sockc.tsflags = READ_ONCE(sk->sk_tsflags);
-@@ -1478,7 +1426,6 @@ do_udp_sendmsg:
+@@ -1479,7 +1427,6 @@ do_udp_sendmsg:
  	if (len > INT_MAX - sizeof(struct udphdr))
  		return -EMSGSIZE;
  
@@ -2879,7 +2879,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	if (READ_ONCE(up->pending)) {
  		if (READ_ONCE(up->pending) == AF_INET)
  			return udp_sendmsg(sk, msg, len);
-@@ -1580,7 +1527,7 @@ do_udp_sendmsg:
+@@ -1586,7 +1533,7 @@ do_udp_sendmsg:
  	opt = ipv6_fixup_options(&opt_space, opt);
  	ipc6.opt = opt;
  
@@ -2888,7 +2888,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	fl6->flowi6_mark = ipc6.sockc.mark;
  	fl6->daddr = *daddr;
  	if (ipv6_addr_any(&fl6->saddr) && !ipv6_addr_any(&np->saddr))
-@@ -1650,7 +1597,7 @@ back_from_confirm:
+@@ -1656,7 +1603,7 @@ back_from_confirm:
  	if (!corkreq) {
  		struct sk_buff *skb;
  
@@ -2897,7 +2897,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  				   sizeof(struct udphdr), &ipc6,
  				   dst_rt6_info(dst),
  				   msg->msg_flags, &cork);
-@@ -1678,8 +1625,9 @@ do_append_data:
+@@ -1684,8 +1631,9 @@ do_append_data:
  	if (ipc6.dontfrag < 0)
  		ipc6.dontfrag = np->dontfrag;
  	up->len += ulen;
@@ -2909,7 +2909,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  			      corkreq ? msg->msg_flags|MSG_MORE : msg->msg_flags);
  	if (err)
  		udp_v6_flush_pending_frames(sk);
-@@ -1706,10 +1654,9 @@ out_no_dst:
+@@ -1712,10 +1660,9 @@ out_no_dst:
  	 * things).  We could add another new stat but at least for now that
  	 * seems like overkill.
  	 */
@@ -2923,7 +2923,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	return err;
  
  do_confirm:
-@@ -1736,7 +1683,7 @@ static void udpv6_splice_eof(struct sock
+@@ -1742,7 +1689,7 @@ static void udpv6_splice_eof(struct sock
  	release_sock(sk);
  }
  
@@ -2932,7 +2932,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  {
  	struct udp_sock *up = udp_sk(sk);
  	lock_sock(sk);
-@@ -1763,20 +1710,20 @@ void udpv6_destroy_sock(struct sock *sk)
+@@ -1769,20 +1716,20 @@ void udpv6_destroy_sock(struct sock *sk)
  /*
   *	Socket option code for UDP
   */
@@ -2958,7 +2958,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  		return udp_lib_getsockopt(sk, level, optname, optval, optlen);
  	return ipv6_getsockopt(sk, level, optname, optval, optlen);
  }
-@@ -1789,7 +1736,7 @@ static const struct inet6_protocol udpv6
+@@ -1795,7 +1742,7 @@ static const struct inet6_protocol udpv6
  
  /* ------------------------------------------------------------------------ */
  #ifdef CONFIG_PROC_FS
@@ -2967,7 +2967,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  {
  	if (v == SEQ_START_TOKEN) {
  		seq_puts(seq, IPV6_SEQ_DGRAM_HEADER);
-@@ -1804,17 +1751,15 @@ int udp6_seq_show(struct seq_file *seq,
+@@ -1810,17 +1757,15 @@ int udp6_seq_show(struct seq_file *seq,
  	return 0;
  }
  
@@ -2986,7 +2986,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  };
  
  int __net_init udp6_proc_init(struct net *net)
-@@ -1866,7 +1811,6 @@ struct proto udpv6_prot = {
+@@ -1872,7 +1817,6 @@ struct proto udpv6_prot = {
  	.sysctl_rmem_offset     = offsetof(struct net, ipv4.sysctl_udp_rmem_min),
  	.obj_size		= sizeof(struct udp6_sock),
  	.ipv6_pinfo_offset = offsetof(struct udp6_sock, inet6),
@@ -3241,7 +3241,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
 +#endif /* _NET_ALIGNED_DATA_H */
 --- a/net/ipv4/fou_core.c
 +++ b/net/ipv4/fou_core.c
-@@ -1181,8 +1181,7 @@ static int gue_err(struct sk_buff *skb,
+@@ -1190,8 +1190,7 @@ static int gue_err(struct sk_buff *skb,
  	 * recursion. Besides, this kind of encapsulation can't even be
  	 * configured currently. Discard this.
  	 */
