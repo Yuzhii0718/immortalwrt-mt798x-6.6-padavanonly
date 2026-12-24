@@ -28,6 +28,9 @@ config BUSYBOX_DEFAULT_FEATURE_COMPRESS_USAGE
 config BUSYBOX_DEFAULT_LFS
 	bool
 	default y
+config BUSYBOX_DEFAULT_TIME64
+	bool
+	default n
 config BUSYBOX_DEFAULT_PAM
 	bool
 	default n
@@ -53,6 +56,9 @@ config BUSYBOX_DEFAULT_FEATURE_SHOW_SCRIPT
 	bool
 	default n
 config BUSYBOX_DEFAULT_FEATURE_INSTALLER
+	bool
+	default n
+config BUSYBOX_DEFAULT_FEATURE_VERSION
 	bool
 	default n
 config BUSYBOX_DEFAULT_INSTALL_NO_USR
@@ -249,7 +255,8 @@ config BUSYBOX_DEFAULT_FEATURE_EDITING_VI
 	default n
 config BUSYBOX_DEFAULT_FEATURE_EDITING_HISTORY
 	int
-	default 256
+	default 256 if SMALL_FLASH || LOW_MEMORY_FOOTPRINT
+	default 2000
 config BUSYBOX_DEFAULT_FEATURE_EDITING_SAVEHISTORY
 	bool
 	default y
@@ -258,7 +265,7 @@ config BUSYBOX_DEFAULT_FEATURE_EDITING_SAVE_ON_EXIT
 	default y
 config BUSYBOX_DEFAULT_FEATURE_REVERSE_SEARCH
 	bool
-	default n
+	default y
 config BUSYBOX_DEFAULT_FEATURE_TAB_COMPLETION
 	bool
 	default y
@@ -493,6 +500,9 @@ config BUSYBOX_DEFAULT_FEATURE_UNZIP_XZ
 config BUSYBOX_DEFAULT_FEATURE_LZMA_FAST
 	bool
 	default n
+config BUSYBOX_DEFAULT_FEATURE_PATH_TRAVERSAL_PROTECTION
+	bool
+	default n
 config BUSYBOX_DEFAULT_FEATURE_VERBOSE
 	bool
 	default n
@@ -706,6 +716,9 @@ config BUSYBOX_DEFAULT_SHA1SUM
 config BUSYBOX_DEFAULT_SHA256SUM
 	bool
 	default y
+config BUSYBOX_DEFAULT_SHA384SUM
+	bool
+	default n
 config BUSYBOX_DEFAULT_SHA512SUM
 	bool
 	default n
@@ -855,7 +868,7 @@ config BUSYBOX_DEFAULT_FEATURE_TEST_64
 	default y
 config BUSYBOX_DEFAULT_TIMEOUT
 	bool
-	default n
+	default y
 config BUSYBOX_DEFAULT_TOUCH
 	bool
 	default y
@@ -1181,6 +1194,9 @@ config BUSYBOX_DEFAULT_FEATURE_FIND_EXEC
 config BUSYBOX_DEFAULT_FEATURE_FIND_EXEC_PLUS
 	bool
 	default n
+config BUSYBOX_DEFAULT_FEATURE_FIND_EXEC_OK
+	bool
+	default n
 config BUSYBOX_DEFAULT_FEATURE_FIND_USER
 	bool
 	default y
@@ -1334,6 +1350,9 @@ config BUSYBOX_DEFAULT_USE_BB_CRYPT
 config BUSYBOX_DEFAULT_USE_BB_CRYPT_SHA
 	bool
 	default y
+config BUSYBOX_DEFAULT_USE_BB_CRYPT_YES
+	bool
+	default n
 config BUSYBOX_DEFAULT_ADD_SHELL
 	bool
 	default n
@@ -1565,6 +1584,9 @@ config BUSYBOX_DEFAULT_FDISK
 config BUSYBOX_DEFAULT_FDISK_SUPPORT_LARGE_DISKS
 	bool
 	default n
+config BUSYBOX_DEFAULT_FEATURE_FDISK_BLKSIZE
+	bool
+	default n
 config BUSYBOX_DEFAULT_FEATURE_FDISK_WRITABLE
 	bool
 	default n
@@ -1644,6 +1666,9 @@ config BUSYBOX_DEFAULT_FEATURE_LAST_FANCY
 	bool
 	default n
 config BUSYBOX_DEFAULT_LOSETUP
+	bool
+	default n
+config BUSYBOX_DEFAULT_LSBLK
 	bool
 	default n
 config BUSYBOX_DEFAULT_LSPCI
@@ -1841,6 +1866,9 @@ config BUSYBOX_DEFAULT_FEATURE_UMOUNT_ALL
 config BUSYBOX_DEFAULT_UNSHARE
 	bool
 	default n
+config BUSYBOX_DEFAULT_UUIDGEN
+	bool
+	default n
 config BUSYBOX_DEFAULT_WALL
 	bool
 	default n
@@ -2011,7 +2039,7 @@ config BUSYBOX_DEFAULT_FEATURE_CROND_CALL_SENDMAIL
 	default n
 config BUSYBOX_DEFAULT_FEATURE_CROND_SPECIAL_TIMES
 	bool
-	default y
+	default n
 config BUSYBOX_DEFAULT_FEATURE_CROND_DIR
 	string
 	default "/etc"
@@ -2049,6 +2077,9 @@ config BUSYBOX_DEFAULT_FLASH_UNLOCK
 	bool
 	default n
 config BUSYBOX_DEFAULT_FLASHCP
+	bool
+	default n
+config BUSYBOX_DEFAULT_GETFATTR
 	bool
 	default n
 config BUSYBOX_DEFAULT_HDPARM
@@ -2457,6 +2488,9 @@ config BUSYBOX_DEFAULT_FEATURE_IP_ADDRESS
 config BUSYBOX_DEFAULT_FEATURE_IP_LINK
 	bool
 	default y
+config BUSYBOX_DEFAULT_FEATURE_IP_LINK_CAN
+	bool
+	default n
 config BUSYBOX_DEFAULT_FEATURE_IP_ROUTE
 	bool
 	default y
@@ -2565,6 +2599,9 @@ config BUSYBOX_DEFAULT_SLATTACH
 config BUSYBOX_DEFAULT_SSL_CLIENT
 	bool
 	default n
+config BUSYBOX_DEFAULT_SSL_SERVER
+	bool
+	default n
 config BUSYBOX_DEFAULT_TC
 	bool
 	default n
@@ -2590,6 +2627,9 @@ config BUSYBOX_DEFAULT_FEATURE_TELNET_WIDTH
 	bool
 	default n
 config BUSYBOX_DEFAULT_TELNETD
+	bool
+	default n
+config BUSYBOX_DEFAULT_FEATURE_TELNETD_SELFTEST_DEBUG
 	bool
 	default n
 config BUSYBOX_DEFAULT_FEATURE_TELNETD_STANDALONE
@@ -2639,7 +2679,7 @@ config BUSYBOX_DEFAULT_FEATURE_TRACEROUTE_VERBOSE
 	default y
 config BUSYBOX_DEFAULT_FEATURE_TRACEROUTE_USE_ICMP
 	bool
-	default n
+	default y
 config BUSYBOX_DEFAULT_TUNCTL
 	bool
 	default n
@@ -2680,6 +2720,9 @@ config BUSYBOX_DEFAULT_ZCIP
 	bool
 	default n
 config BUSYBOX_DEFAULT_UDHCPD
+	bool
+	default n
+config BUSYBOX_DEFAULT_FEATURE_UDHCPD_BOOTP
 	bool
 	default n
 config BUSYBOX_DEFAULT_FEATURE_UDHCPD_BASE_IP_ON_MAC
@@ -2895,6 +2938,9 @@ config BUSYBOX_DEFAULT_UPTIME
 config BUSYBOX_DEFAULT_FEATURE_UPTIME_UTMP_SUPPORT
 	bool
 	default n
+config BUSYBOX_DEFAULT_VMSTAT
+	bool
+	default n
 config BUSYBOX_DEFAULT_WATCH
 	bool
 	default n
@@ -3042,9 +3088,6 @@ config BUSYBOX_DEFAULT_ASH_PRINTF
 config BUSYBOX_DEFAULT_ASH_TEST
 	bool
 	default y
-config BUSYBOX_DEFAULT_ASH_SLEEP
-	bool
-	default n
 config BUSYBOX_DEFAULT_ASH_HELP
 	bool
 	default n
@@ -3061,6 +3104,9 @@ config BUSYBOX_DEFAULT_HUSH
 	bool
 	default n
 config BUSYBOX_DEFAULT_SHELL_HUSH
+	bool
+	default n
+config BUSYBOX_DEFAULT_HUSH_NEED_FOR_SPEED
 	bool
 	default n
 config BUSYBOX_DEFAULT_HUSH_BASH_COMPAT
@@ -3096,7 +3142,13 @@ config BUSYBOX_DEFAULT_HUSH_LOOPS
 config BUSYBOX_DEFAULT_HUSH_CASE
 	bool
 	default n
+config BUSYBOX_DEFAULT_HUSH_ALIAS
+	bool
+	default n
 config BUSYBOX_DEFAULT_HUSH_FUNCTIONS
+	bool
+	default n
+config BUSYBOX_DEFAULT_HUSH_FUNCTION_KEYWORD
 	bool
 	default n
 config BUSYBOX_DEFAULT_HUSH_LOCAL
@@ -3191,7 +3243,7 @@ config BUSYBOX_DEFAULT_FEATURE_SH_READ_FRAC
 	default n
 config BUSYBOX_DEFAULT_FEATURE_SH_HISTFILESIZE
 	bool
-	default n
+	default y
 config BUSYBOX_DEFAULT_FEATURE_SH_EMBEDDED_SCRIPTS
 	bool
 	default n
