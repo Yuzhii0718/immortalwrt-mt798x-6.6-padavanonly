@@ -27,10 +27,9 @@
  
  	/* RTS threshold */
  	int32_t		min_rts;	/* Minimal RTS threshold */
-
 --- a/devices.txt
 +++ b/devices.txt
-@@ -188,6 +188,8 @@
+@@ -192,6 +192,8 @@
  0x14c3 0x7628 0x14c3 0x0004    0      0  "MediaTek" "MT76x8"
  0x14c3 0x7650 0x14c3 0x7650    0      0  "MediaTek" "MT7610E"
  0x14c3 0x7662 0x14c3 0x7662    0      0  "MediaTek" "MT76x2E"
@@ -38,8 +37,7 @@
 +0x14c3 0x7981 0x14c3 0x7981    0      0  "MediaTek" "MT7981"
  0x14c3 0x7915 0x14c3 0x7915    0      0  "MediaTek" "MT7915E"
  0x14c3 0x7906 0x14c3 0x7906    0      0  "MediaTek" "MT7916AN"
- 0x14c3 0x7925 0x1a3b 0x6002    0      0  "MediaTek" "MT7925E"
-
+ 0x14c3 0x7961 0x14c3 0x7961    0      0  "MediaTek" "MT7921E"
 --- a/Makefile
 +++ b/Makefile
 @@ -32,6 +32,11 @@
@@ -54,10 +52,9 @@
  ifneq ($(filter nl80211,$(IWINFO_BACKENDS)),)
  	IWINFO_CFLAGS      += -DUSE_NL80211
  	IWINFO_CLI_LDFLAGS += -lnl-tiny
-
 --- a/include/iwinfo.h
 +++ b/include/iwinfo.h
-@@ -429,6 +429,8 @@
+@@ -437,6 +437,8 @@
  extern const struct iwinfo_ops madwifi_ops;
  extern const struct iwinfo_ops nl80211_ops;
  extern const struct iwinfo_ops wl_ops;
@@ -65,10 +62,10 @@
 +
  
  #include "iwinfo/utils.h"
-
+ 
 --- a/iwinfo_lib.c
 +++ b/iwinfo_lib.c
-@@ -401,6 +401,9 @@
+@@ -409,6 +409,9 @@
  #ifdef USE_WEXT
  	&wext_ops,
  #endif
@@ -78,7 +75,6 @@
  };
  
  const char * iwinfo_type(const char *ifname)
-
 --- a/include/iwinfo/lua.h
 +++ b/include/iwinfo/lua.h
 @@ -41,6 +41,10 @@
@@ -92,7 +88,6 @@
  
  #define LUA_REG(type,op) \
  	{ #op, iwinfo_L_##type##_##op }
-
 --- a/iwinfo_lua.c
 +++ b/iwinfo_lua.c
 @@ -788,6 +788,35 @@
@@ -186,7 +181,6 @@
  #ifdef USE_WEXT
  	luaL_newmetatable(L, IWINFO_WEXT_META);
  	luaL_register(L, NULL, R_common);
-
 --- a/iwinfo_utils.c
 +++ b/iwinfo_utils.c
 @@ -340,6 +340,7 @@
