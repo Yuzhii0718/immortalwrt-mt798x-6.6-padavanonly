@@ -10,7 +10,7 @@ Set the regdump name before registering each PPE register set.
 ---
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.h
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.h
-@@ -983,6 +983,17 @@
+@@ -983,6 +983,17 @@ static inline bool hnat_dsa_is_enable(st
  }
  
  
@@ -30,7 +30,7 @@ Set the regdump name before registering each PPE register set.
  int hnat_register_nf_hooks(void);
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
-@@ -63,24 +63,15 @@
+@@ -63,24 +63,15 @@ void hnat_set_sma(u32 id, u32 mode)
  	spin_unlock_bh(&hnat_priv->cah_lock);
  }
  
@@ -52,14 +52,13 @@ Set the regdump name before registering each PPE register set.
 -		cr_set_field(ctrl, CAH_X_MODE, 0);
 -		return 0;
 -	}
--
--	flow = readl(base + PPE_FLOW_CFG);
 +	int retry, idle;
-+
+ 
+-	flow = readl(base + PPE_FLOW_CFG);
  	writel(flow & keep, base + PPE_FLOW_CFG);
  	udelay(100);
  	for (retry = 0; retry < 10; retry++) {
-@@ -91,7 +82,96 @@
+@@ -91,7 +82,96 @@ static int hnat_cache_clear_locked(void
  			break;
  		udelay(10);
  	}
@@ -157,7 +156,7 @@ Set the regdump name before registering each PPE register set.
  		goto restore_flow;
  
  	scan = FIELD_GET(SCAN_MODE, readl(base + PPE_TB_CFG));
-@@ -942,6 +1022,8 @@
+@@ -942,6 +1022,8 @@ static int hnat_probe(struct platform_de
  	if (err)
  		pr_info("hnat roaming work fail\n");
  
@@ -166,7 +165,7 @@ Set the regdump name before registering each PPE register set.
  	return 0;
  
  err_out:
-@@ -961,6 +1043,7 @@
+@@ -961,6 +1043,7 @@ static int hnat_remove(struct platform_d
  {
  	int i;
  
@@ -174,7 +173,7 @@ Set the regdump name before registering each PPE register set.
  	hnat_roaming_disable();
  	unregister_netdevice_notifier(&nf_hnat_netdevice_nb);
  	unregister_netevent_notifier(&nf_hnat_netevent_nb);
-@@ -972,7 +1055,6 @@
+@@ -972,7 +1055,6 @@ static int hnat_remove(struct platform_d
  	for (i = 0; i < CFG_PPE_NUM; i++)
  		hnat_stop(i);
  
@@ -184,7 +183,7 @@ Set the regdump name before registering each PPE register set.
  	if (hnat_priv->data->version == MTK_HNAT_V3)
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_debugfs.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_debugfs.c
-@@ -2138,6 +2138,83 @@
+@@ -2138,6 +2138,83 @@ static const struct debugfs_reg32 hnat_r
  	dump_register(CAH_RDATA),
  };
  
@@ -268,7 +267,7 @@ Set the regdump name before registering each PPE register set.
  int hnat_init_debugfs(struct mtk_hnat *h)
  {
  	int ret = 0;
-@@ -2164,14 +2241,8 @@
+@@ -2164,14 +2241,8 @@ int hnat_init_debugfs(struct mtk_hnat *h
  		h->regset[i]->nregs = ARRAY_SIZE(hnat_regs);
  		h->regset[i]->base = h->ppe_base[i];
  

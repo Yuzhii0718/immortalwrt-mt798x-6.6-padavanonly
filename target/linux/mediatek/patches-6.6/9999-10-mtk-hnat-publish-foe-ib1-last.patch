@@ -7,7 +7,7 @@ Keep the intermediate Wi-Fi entry unbound until WDMA fills in its data.
 ---
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.h
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.h
-@@ -610,6 +610,7 @@
+@@ -610,6 +610,7 @@ struct hnat_ipv6_6rd {
  
  struct foe_entry {
  	union {
@@ -17,7 +17,7 @@ Keep the intermediate Wi-Fi entry unbound until WDMA fills in its data.
  		struct hnat_ipv4_hnapt ipv4_hnapt;
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
-@@ -1375,9 +1375,6 @@
+@@ -1375,9 +1375,6 @@ struct foe_entry ppe_fill_info_blk(struc
  	entry.bfib1.vlan_layer += (hw_path->flags & BIT(DEV_PATH_VLAN)) ? 1 : 0;
  	entry.bfib1.vpm = (entry.bfib1.vlan_layer) ? 1 : 0;
  	entry.bfib1.cah = 1;
@@ -27,7 +27,7 @@ Keep the intermediate Wi-Fi entry unbound until WDMA fills in its data.
  
  	switch (entry.bfib1.pkt_type) {
  	case IPV4_HNAPT:
-@@ -1419,6 +1416,24 @@
+@@ -1419,6 +1416,24 @@ struct foe_entry ppe_fill_info_blk(struc
  	return entry;
  }
  
@@ -52,7 +52,7 @@ Keep the intermediate Wi-Fi entry unbound until WDMA fills in its data.
  static unsigned int skb_to_hnat_info(struct sk_buff *skb,
  				     const struct net_device *dev,
  				     struct foe_entry *foe,
-@@ -1439,7 +1454,6 @@
+@@ -1439,7 +1454,6 @@ static unsigned int skb_to_hnat_info(str
  	int mape = 0;
  	u8  dscp = 0;
  	u16 h_proto = 0;
@@ -60,7 +60,7 @@ Keep the intermediate Wi-Fi entry unbound until WDMA fills in its data.
  	struct net_device *master_dev = (struct net_device *)dev;
  	struct mtk_mac *mac;
  	
-@@ -1948,29 +1962,18 @@
+@@ -1948,29 +1962,18 @@ static unsigned int skb_to_hnat_info(str
  		entry.bfib1.state = BIND;
  	}
   
@@ -96,7 +96,7 @@ Keep the intermediate Wi-Fi entry unbound until WDMA fills in its data.
  
  	skb_hnat_filled(skb) = HNAT_INFO_FILLED;
  
-@@ -1979,13 +1982,12 @@
+@@ -1979,13 +1982,12 @@ static unsigned int skb_to_hnat_info(str
  
  int mtk_sw_nat_hook_tx(struct sk_buff *skb, int gmac_no)
  {
@@ -111,7 +111,7 @@ Keep the intermediate Wi-Fi entry unbound until WDMA fills in its data.
  	if (skb_hnat_alg(skb) || !is_hnat_info_filled(skb) ||
  	    !is_magic_tag_valid(skb) || !IS_SPACE_AVAILABLE_HEAD(skb))
  		return NF_ACCEPT;
-@@ -2010,23 +2012,23 @@
+@@ -2010,23 +2012,23 @@ int mtk_sw_nat_hook_tx(struct sk_buff *s
  	    skb_hnat_ppe(skb) >= CFG_PPE_NUM)
  		return NF_ACCEPT;
  
@@ -126,11 +126,13 @@ Keep the intermediate Wi-Fi entry unbound until WDMA fills in its data.
 -
  	eth = eth_hdr(skb);
 -	memcpy(&bfib1_tx, &entry->bfib1, sizeof(entry->bfib1));
--
--	/*not bind multicast if PPE mcast not enable*/
 +	if (!hnat_priv->data->mcast && is_multicast_ether_addr(eth->h_dest))
 +		return NF_ACCEPT;
-+
+ 
+-	/*not bind multicast if PPE mcast not enable*/
+-	if (!hnat_priv->data->mcast) {
+-		if (is_multicast_ether_addr(eth->h_dest))
+-			return NF_ACCEPT;	
 +	foe = &hnat_priv->foe_table_cpu[skb_hnat_ppe(skb)][skb_hnat_entry(skb)];
 +	spin_lock_bh(&hnat_priv->entry_lock);
 +	staged = *foe;
@@ -138,16 +140,13 @@ Keep the intermediate Wi-Fi entry unbound until WDMA fills in its data.
 +		spin_unlock_bh(&hnat_priv->entry_lock);
 +		return NF_ACCEPT;
 +	}
-+
+ 
 +	bfib1_tx = staged.bfib1;
- 	if (!hnat_priv->data->mcast) {
--		if (is_multicast_ether_addr(eth->h_dest))
--			return NF_ACCEPT;	
--
++	if (!hnat_priv->data->mcast) {
  		if (IS_IPV4_GRP(entry))
  			entry->ipv4_hnapt.iblk2.mcast = 0;
  		else
-@@ -2152,18 +2154,9 @@
+@@ -2152,18 +2154,9 @@ int mtk_sw_nat_hook_tx(struct sk_buff *s
  
  	bfib1_tx.ttl = 1;
  	bfib1_tx.state = BIND;

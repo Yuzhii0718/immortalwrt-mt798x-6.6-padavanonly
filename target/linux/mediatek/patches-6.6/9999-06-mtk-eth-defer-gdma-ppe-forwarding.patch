@@ -1,18 +1,18 @@
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.h
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.h
-@@ -149,6 +149,9 @@
- #define MTK_GDMA_STRP_CRC	BIT(16)
+@@ -150,6 +150,9 @@
  #define MTK_GDMA_TO_PDMA	0x0
  #define MTK_GDMA_DROP_ALL       0x7777
-+
+ 
 +/* Restore GDMA forwarding after an internal reopen without NETDEV_UP. */
 +#define MTK_HNAT_FWD_RESTORE	0x4002
- 
++
  /* GDM Egress Control Register */
  #define MTK_GDMA_EG_CTRL(x)	({ typeof(x) _x = (x); (_x == MTK_GMAC3_ID) ?	\
+ 				   0x544 : 0x504 + (_x * 0x1000); })
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
-@@ -4335,7 +4335,8 @@
+@@ -4310,7 +4310,8 @@ static int mtk_open(struct net_device *d
  				continue;
  
  			target_mac = netdev_priv(eth->netdev[i]);
@@ -22,7 +22,7 @@
  				target_mac->ppe_idx = 0;
  				gdm_config = MTK_GDMA_TO_PDMA;
  			} else if (ppe_num >= 3 && target_mac->id == 2) {
-@@ -4527,6 +4528,9 @@
+@@ -4506,6 +4507,9 @@ static int mtk_xdp_setup(struct net_devi
  
  			return err;
  		}
@@ -32,7 +32,7 @@
  	}
  
  	if (old_prog)
-@@ -6063,7 +6067,8 @@
+@@ -6050,7 +6054,8 @@ static void mux_poll(struct work_struct
  
  	gpiod_set_value_cansleep(mux->gpio[1], channel);
  
@@ -44,19 +44,19 @@
  
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
-@@ -418,6 +418,9 @@
- 		if (IS_WAN(dev) && !hnat_priv->g_wandev)
+@@ -419,6 +419,9 @@ int nf_hnat_netdevice_event(struct notif
  			hnat_priv->g_wandev = __dev_get_by_name(&init_net, hnat_priv->wan);
  
-+		break;
+ 		break;
 +	case MTK_HNAT_FWD_RESTORE:
 +		gmac_ppe_fwd_enable(dev);
- 		break;
++		break;
  	case MTK_FE_RESET_NAT_DONE:
  		pr_info("[%s] HNAT driver starts to do warm init !\n", __func__);
+ 		hnat_warm_init();
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
-@@ -729,6 +729,9 @@
+@@ -729,6 +729,9 @@ int hnat_warm_init(void)
  {
  	u32 foe_table_sz, foe_mib_tb_sz, ppe_id = 0;
  

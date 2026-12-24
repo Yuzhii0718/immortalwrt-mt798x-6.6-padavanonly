@@ -7,7 +7,7 @@ Accepted counts driver acceptance, not hardware delivery.
 ---
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.h
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.h
-@@ -713,6 +713,13 @@
+@@ -713,6 +713,13 @@ struct mtk_hnat {
  	u32 foe_etry_num;
  	u32 etry_num_cfg;
  	int ppd_ifindex;
@@ -23,7 +23,7 @@ Accepted counts driver acceptance, not hardware delivery.
  	const char *ext_if_prefix[MAX_EXT_PREFIX_NUM];
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
-@@ -892,6 +892,7 @@
+@@ -892,6 +892,7 @@ static int hnat_probe(struct platform_de
  	hnat_priv->guest_en = true; /* enable guest wifi by default */
  	hnat_priv->dscp_en = false;
  	hnat_priv->macvlan_support = false;
@@ -33,7 +33,7 @@ Accepted counts driver acceptance, not hardware delivery.
  	err = hnat_init_debugfs(hnat_priv);
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
-@@ -991,6 +991,12 @@
+@@ -991,6 +991,12 @@ static unsigned int do_hnat_cpu_to_ge(st
  {
  	struct net_device *tx;
  
@@ -46,7 +46,7 @@ Accepted counts driver acceptance, not hardware delivery.
  	if (unlikely(skb_shinfo(skb)->frag_list ||
  		     skb->mark == HNAT_EXCEPTION_TAG))
  		return -1;
-@@ -1000,8 +1006,10 @@
+@@ -1000,8 +1006,10 @@ static unsigned int do_hnat_cpu_to_ge(st
  		return -1;
  
  	/* The HNAT descriptor lives at head, outside the Ethernet header. */
@@ -58,7 +58,7 @@ Accepted counts driver acceptance, not hardware delivery.
  
  	skb_hnat_alg(skb) = 0;
  	skb_hnat_magic_tag(skb) = HNAT_MAGIC_TAG;
-@@ -1018,13 +1026,18 @@
+@@ -1018,13 +1026,18 @@ static unsigned int do_hnat_cpu_to_ge(st
  	if (unlikely(skb_vlan_tag_get_id(skb))) {
  		/* vlan_insert_tag() consumes the skb on failure. */
  		skb = vlan_insert_tag(skb, skb->vlan_proto, skb->vlan_tci);
@@ -81,7 +81,7 @@ Accepted counts driver acceptance, not hardware delivery.
  
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_debugfs.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_debugfs.c
-@@ -2195,6 +2195,21 @@
+@@ -2195,6 +2195,21 @@ static const struct file_operations hnat
  	.release = hnat_cache_release,
  };
  
@@ -103,14 +103,14 @@ Accepted counts driver acceptance, not hardware delivery.
  void hnat_init_cache_debugfs(struct mtk_hnat *h)
  {
  	unsigned long i;
-@@ -2202,6 +2217,10 @@
- 
+@@ -2203,6 +2218,10 @@ void hnat_init_cache_debugfs(struct mtk_
  	if (h->data->version != MTK_HNAT_V4 || IS_ERR_OR_NULL(h->root))
  		return;
-+
+ 
 +	debugfs_create_bool("cpu_to_ppe", 0600, h->root, &h->cpu_to_ppe);
 +	debugfs_create_file("cpu_to_ppe_stats", 0400, h->root, h,
 +			    &hnat_cpu_to_ppe_fops);
- 
++
  	for (i = 0; i < h->ppe_num && i < MAX_PPE_NUM; i++) {
  		snprintf(name, sizeof(name), "cache%lu", i);
+ 		debugfs_create_file(name, 0400, h->root, (void *)i, &hnat_cache_fops);

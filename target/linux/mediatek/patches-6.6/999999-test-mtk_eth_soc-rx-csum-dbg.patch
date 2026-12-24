@@ -1,0 +1,412 @@
+From: Yuzhii0718 <admin@yuzhii0718.eu.org>
+Date: Tue, 24 Nov 2026 20:10:00 +0800
+Subject: [PATCH] net: ethernet: mtk_eth_soc: DEBUG software RX checksum check
+
+Some frames received on the WAN port are flagged by the MAC as having a
+bad L4 checksum: GDMA RX_CERCNT (exposed as rx_errors) counts up to ~100
+per day, while rx_fcs_errors/rx_short/rx_long/rx_overflow stay at 0 and
+the stack never reports a checksum error itself.
+
+Verify the L4 checksum of every TCP/UDP/ICMP packet in software in the RX
+path and compare the result with the MAC verdict (RX_DMA_L4_VALID):
+
+  csum_dbg_checked     packets checked in software
+  csum_dbg_bad         software says the L4 checksum is wrong
+  csum_dbg_bad_hw_bad  ...and the MAC refused to validate it (expected)
+  csum_dbg_bad_hw_ok   ...although the MAC claimed it was fine (!)
+  csum_dbg_ok_hw_bad   MAC refused to validate, checksum is actually fine
+  csum_dbg_hw_bad_tcpudp  same, restricted to TCP/UDP (MAC only checks those)
+  csum_dbg_ip_hdr_bad  IPv4 header checksum wrong
+  csum_dbg_skipped     not checkable, split into:
+  csum_dbg_skip_proto  not IPv4/IPv6, or bad version/ihl
+  csum_dbg_skip_frag   IP fragment (no reassembly here)
+  csum_dbg_skip_l4     no TCP/UDP/ICMP header (ext header, udp csum 0, ...)
+  csum_dbg_skip_len    truncated/inconsistent lengths
+
+The first 200 offenders (then every 1000th) are logged with their 5-tuple
+via netdev_notice(), see `dmesg | grep csum-dbg`.
+
+Counters are read-only module parameters, e.g.
+  cat /sys/module/mtk_eth/parameters/csum_dbg_bad
+and the check can be disabled at runtime with
+  echo 0 > /sys/module/mtk_eth/parameters/rx_csum_dbg
+
+Implementation notes:
+ - eth_type_trans() does not reset skb->network_header, so the L3 header
+   is located through skb->data here, not through ip_hdr()/ipv6_hdr().
+ - the checksum field is part of the summed range, so a correct packet
+   folds to 0x0000; csum_tcpudp_magic()/csum_ipv6_magic() add the pseudo
+   header to the already computed payload sum themselves.
+
+DEBUG ONLY, drop this patch once the question is answered.
+---
+ drivers/net/ethernet/mediatek/mtk_eth_soc.c |  264 +++++++++++++++++++++++
+ 1 file changed, 264 insertions(+)
+
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+@@ -18,6 +18,9 @@
+ #include <linux/if_vlan.h>
+ #include <linux/reset.h>
+ #include <linux/tcp.h>
++#include <linux/ip.h>
++#include <linux/ipv6.h>
++#include <linux/udp.h>
+ #include <linux/interrupt.h>
+ #include <linux/pinctrl/devinfo.h>
+ #include <linux/phylink.h>
+@@ -31,6 +34,8 @@
+ #include <net/dst_metadata.h>
+ #include <net/gso.h>
+ #include <net/page_pool/helpers.h>
++#include <net/checksum.h>
++#include <net/ip.h>
+ 
+ #include "mtk_eth_soc.h"
+ #include "mtk_eth_dbg.h"
+@@ -2626,6 +2631,334 @@ out:
+ 	return act;
+ }
+ 
++/*
++ * DEBUG ONLY (temporary): verify the L4 checksum of received TCP/UDP/ICMP
++ * packets in software and compare the result with the MAC's own verdict
++ * (RX_DMA_L4_VALID bit), to find out why GDMA RX_CERCNT (reported as rx_errors)
++ * keeps creeping up.  Drop this patch once the question is answered.
++ *
++ * Counters, all read-only module parameters under
++ * /sys/module/mtk_eth/parameters/:
++ *   csum_dbg_checked     packets gone through the software check
++ *   csum_dbg_bad         software says the L4 checksum is wrong
++ *   csum_dbg_bad_hw_bad  ...and the MAC refused to validate it (expected)
++ *   csum_dbg_bad_hw_ok   ...although the MAC claimed it was fine (!)
++ *   csum_dbg_ok_hw_bad   MAC refused to validate, checksum is actually fine
++ *   csum_dbg_hw_bad_tcpudp  same, restricted to TCP/UDP (MAC only checks those)
++ *   csum_dbg_ip_hdr_bad  IPv4 header checksum wrong
++ *   csum_dbg_skipped     not checkable, see the reason counters below
++ *   csum_dbg_skip_proto  not IPv4/IPv6, or bad version/ihl
++ *   csum_dbg_skip_frag   IP fragment, cannot verify without reassembly
++ *   csum_dbg_skip_l4     no TCP/UDP/ICMP(v6): ext header, udp csum 0, other
++ *   csum_dbg_skip_len    truncated or inconsistent lengths
++ *
++ * csum_dbg_bad is the number to compare against the rx_checksum_errors
++ * increase of `ethtool -S eth1`; offenders are logged with their 5-tuple via
++ * netdev_notice() (first MTK_CSUM_DBG_LOG_MAX, then every 1000th).
++ */
++static int mtk_rx_csum_dbg = 1;
++module_param_named(rx_csum_dbg, mtk_rx_csum_dbg, int, 0644);
++MODULE_PARM_DESC(rx_csum_dbg, "debug: verify RX L4 checksums in software");
++
++#define MTK_CSUM_DBG_LOG_MAX	200
++
++static unsigned long mtk_csum_dbg_checked;
++static unsigned long mtk_csum_dbg_bad;
++static unsigned long mtk_csum_dbg_bad_hw_ok;
++static unsigned long mtk_csum_dbg_bad_hw_bad;
++static unsigned long mtk_csum_dbg_ok_hw_bad;
++static unsigned long mtk_csum_dbg_skipped;
++static unsigned long mtk_csum_dbg_skip_proto;
++static unsigned long mtk_csum_dbg_skip_frag;
++static unsigned long mtk_csum_dbg_skip_l4;
++static unsigned long mtk_csum_dbg_skip_len;
++static unsigned long mtk_csum_dbg_logged;
++static unsigned long mtk_csum_dbg_hw_bad_tcpudp;
++static unsigned long mtk_csum_dbg_ip_hdr_bad;
++
++module_param_named(csum_dbg_checked, mtk_csum_dbg_checked, ulong, 0444);
++module_param_named(csum_dbg_bad, mtk_csum_dbg_bad, ulong, 0444);
++module_param_named(csum_dbg_bad_hw_ok, mtk_csum_dbg_bad_hw_ok, ulong, 0444);
++module_param_named(csum_dbg_bad_hw_bad, mtk_csum_dbg_bad_hw_bad, ulong, 0444);
++module_param_named(csum_dbg_ok_hw_bad, mtk_csum_dbg_ok_hw_bad, ulong, 0444);
++module_param_named(csum_dbg_hw_bad_tcpudp, mtk_csum_dbg_hw_bad_tcpudp, ulong, 0444);
++module_param_named(csum_dbg_ip_hdr_bad, mtk_csum_dbg_ip_hdr_bad, ulong, 0444);
++module_param_named(csum_dbg_skipped, mtk_csum_dbg_skipped, ulong, 0444);
++module_param_named(csum_dbg_skip_proto, mtk_csum_dbg_skip_proto, ulong, 0444);
++module_param_named(csum_dbg_skip_frag, mtk_csum_dbg_skip_frag, ulong, 0444);
++module_param_named(csum_dbg_skip_l4, mtk_csum_dbg_skip_l4, ulong, 0444);
++module_param_named(csum_dbg_skip_len, mtk_csum_dbg_skip_len, ulong, 0444);
++
++#define MTK_CSUM_SKIP_PROTO	(-1)
++#define MTK_CSUM_SKIP_FRAG	(-2)
++#define MTK_CSUM_SKIP_L4	(-3)
++#define MTK_CSUM_SKIP_LEN	(-4)
++
++/*
++ * 1: checksum good, 0: checksum wrong, <0: cannot tell (MTK_CSUM_SKIP_*).
++ *
++ * Note: eth_type_trans() does not reset skb->network_header, so the L3 header
++ * really is at skb->data here and ip_hdr()/ipv6_hdr() must not be used.
++ *
++ * The checksum field itself is part of the summed range, so for a correct
++ * packet the folded result is 0x0000; csum_tcpudp_magic()/csum_ipv6_magic()
++ * take the already computed payload sum and add the pseudo header themselves.
++ */
++static int mtk_csum_dbg_verify(struct sk_buff *skb, u32 *l4len, u8 *proto)
++{
++	const struct iphdr *iph;
++	const struct ipv6hdr *ip6h;
++	const struct udphdr *uh;
++	u32 off, len;
++	__wsum sum;
++	__sum16 want;
++
++	if (skb->protocol == htons(ETH_P_IP)) {
++		if (skb->len < sizeof(*iph))
++			return MTK_CSUM_SKIP_LEN;
++
++		iph = (const struct iphdr *)skb->data;
++		if (iph->version != 4 || iph->ihl < 5)
++			return MTK_CSUM_SKIP_PROTO;
++		/* fragmented datagrams cannot be verified without reassembly */
++		if (ip_is_fragment(iph))
++			return MTK_CSUM_SKIP_FRAG;
++		if (ntohs(iph->tot_len) > skb->len ||
++		    ntohs(iph->tot_len) < iph->ihl * 4 + 8)
++			return MTK_CSUM_SKIP_LEN;
++
++		off = iph->ihl * 4;
++		len = ntohs(iph->tot_len) - off;
++		*proto = iph->protocol;
++
++		switch (*proto) {
++		case IPPROTO_TCP:
++		case IPPROTO_UDP:
++			if (*proto == IPPROTO_UDP) {
++				uh = (const struct udphdr *)(skb->data + off);
++				/* "no checksum" is legal for IPv4 */
++				if (!uh->check)
++					return MTK_CSUM_SKIP_L4;
++			}
++			sum = skb_checksum(skb, off, len, 0);
++			want = csum_tcpudp_magic(iph->saddr, iph->daddr,
++						 len, *proto, sum);
++			break;
++		case IPPROTO_ICMP:
++			want = csum_fold(skb_checksum(skb, off, len, 0));
++			break;
++		default:
++			return MTK_CSUM_SKIP_L4;
++		}
++	} else if (skb->protocol == htons(ETH_P_IPV6)) {
++		if (skb->len < sizeof(*ip6h))
++			return MTK_CSUM_SKIP_LEN;
++
++		ip6h = (const struct ipv6hdr *)skb->data;
++		if (ip6h->version != 6)
++			return MTK_CSUM_SKIP_PROTO;
++
++		*proto = ip6h->nexthdr;
++		if (*proto != IPPROTO_TCP && *proto != IPPROTO_UDP &&
++		    *proto != IPPROTO_ICMPV6)
++			return MTK_CSUM_SKIP_L4;
++
++		len = ntohs(ip6h->payload_len);
++		if (len < 8 || sizeof(*ip6h) + len > skb->len)
++			return MTK_CSUM_SKIP_LEN;
++
++		off = sizeof(*ip6h);
++		sum = skb_checksum(skb, off, len, 0);
++		want = csum_ipv6_magic(&ip6h->saddr, &ip6h->daddr, len,
++				       *proto, sum);
++	} else {
++		return MTK_CSUM_SKIP_PROTO;
++	}
++
++	*l4len = len;
++
++	return want == 0;
++}
++
++static void mtk_csum_dbg_log(struct sk_buff *skb, struct net_device *dev,
++			     unsigned long seq, bool hw_ok, u32 l4len, u8 proto)
++{
++	char tuple[80];
++	u16 csum = 0;
++
++	if (skb->protocol == htons(ETH_P_IP)) {
++		const struct iphdr *iph = (const struct iphdr *)skb->data;
++		const u8 *l4 = skb->data + iph->ihl * 4;
++
++		if (proto == IPPROTO_TCP || proto == IPPROTO_UDP) {
++			snprintf(tuple, sizeof(tuple), "%pI4:%u>%pI4:%u",
++				 &iph->saddr, ntohs(*(const __be16 *)l4),
++				 &iph->daddr,
++				 ntohs(*(const __be16 *)(l4 + 2)));
++			csum = ntohs(*(const __be16 *)(l4 + 6));
++		} else {
++			snprintf(tuple, sizeof(tuple), "%pI4>%pI4",
++				 &iph->saddr, &iph->daddr);
++			csum = ntohs(*(const __be16 *)(l4 + 2));
++		}
++		netdev_notice(dev,
++			      "csum-dbg #%lu hw=%s sw=bad v4/%u %s id=0x%04x len=%u csum=0x%04x\n",
++			      seq, hw_ok ? "ok" : "refused", proto, tuple,
++			      ntohs(iph->id), l4len, csum);
++	} else {
++		const struct ipv6hdr *ip6h = (const struct ipv6hdr *)skb->data;
++		const u8 *l4 = skb->data + sizeof(*ip6h);
++
++		if (proto == IPPROTO_TCP || proto == IPPROTO_UDP) {
++			snprintf(tuple, sizeof(tuple), "%pI6c:%u>%pI6c:%u",
++				 &ip6h->saddr, ntohs(*(const __be16 *)l4),
++				 &ip6h->daddr,
++				 ntohs(*(const __be16 *)(l4 + 2)));
++			csum = ntohs(*(const __be16 *)(l4 + 6));
++		} else {
++			snprintf(tuple, sizeof(tuple), "%pI6c>%pI6c",
++				 &ip6h->saddr, &ip6h->daddr);
++			csum = ntohs(*(const __be16 *)(l4 + 2));
++		}
++		netdev_notice(dev,
++			      "csum-dbg #%lu hw=%s sw=bad v6/%u %s len=%u csum=0x%04x\n",
++			      seq, hw_ok ? "ok" : "refused", proto, tuple,
++			      l4len, csum);
++	}
++}
++
++/* Returns true if this is an IPv4 frame whose header checksum is wrong. */
++static bool mtk_csum_dbg_ipcsum_bad(struct sk_buff *skb)
++{
++	const struct iphdr *iph;
++
++	if (skb->protocol != htons(ETH_P_IP))
++		return false;
++	if (skb_headlen(skb) < sizeof(*iph))
++		return false;
++	iph = (const struct iphdr *)skb->data;
++	if (iph->version != 4 || iph->ihl < 5)
++		return false;
++	if (skb_headlen(skb) < iph->ihl * 4)
++		return false;
++	return ip_fast_csum((const unsigned char *)iph, iph->ihl) != 0;
++}
++
++static void mtk_csum_dbg_log_hwbad(struct sk_buff *skb, struct net_device *dev,
++				   unsigned long seq, u32 l4len, u8 proto,
++				   bool ip_bad)
++{
++	char tuple[80];
++	u16 csum = 0;
++
++	if (skb->protocol == htons(ETH_P_IP)) {
++		const struct iphdr *iph = (const struct iphdr *)skb->data;
++		const u8 *l4 = skb->data + iph->ihl * 4;
++
++		snprintf(tuple, sizeof(tuple), "%pI4:%u>%pI4:%u",
++			 &iph->saddr, ntohs(*(const __be16 *)l4),
++			 &iph->daddr, ntohs(*(const __be16 *)(l4 + 2)));
++		csum = ntohs(*(const __be16 *)(l4 + 6));
++		netdev_notice(dev,
++			      "csum-dbg-hwbad #%lu v4/%u %s len=%u ihl=%u ipcsum=%s l4csum=0x%04x\n",
++			      seq, proto, tuple, l4len, iph->ihl,
++			      ip_bad ? "BAD" : "ok", csum);
++	} else {
++		const struct ipv6hdr *ip6h = (const struct ipv6hdr *)skb->data;
++		const u8 *l4 = skb->data + sizeof(*ip6h);
++
++		snprintf(tuple, sizeof(tuple), "%pI6c:%u>%pI6c:%u",
++			 &ip6h->saddr, ntohs(*(const __be16 *)l4),
++			 &ip6h->daddr, ntohs(*(const __be16 *)(l4 + 2)));
++		csum = ntohs(*(const __be16 *)(l4 + 6));
++		netdev_notice(dev,
++			      "csum-dbg-hwbad #%lu v6/%u %s len=%u l4csum=0x%04x\n",
++			      seq, proto, tuple, l4len, csum);
++	}
++	netdev_notice(dev, "csum-dbg-hwbad #%lu hex: %*phN\n", seq,
++		      (int)min_t(u32, skb_headlen(skb), 64), skb->data);
++}
++
++static void mtk_csum_dbg_skip(int reason)
++{
++	WRITE_ONCE(mtk_csum_dbg_skipped, READ_ONCE(mtk_csum_dbg_skipped) + 1);
++
++	switch (reason) {
++	case MTK_CSUM_SKIP_PROTO:
++		WRITE_ONCE(mtk_csum_dbg_skip_proto,
++			   READ_ONCE(mtk_csum_dbg_skip_proto) + 1);
++		break;
++	case MTK_CSUM_SKIP_FRAG:
++		WRITE_ONCE(mtk_csum_dbg_skip_frag,
++			   READ_ONCE(mtk_csum_dbg_skip_frag) + 1);
++		break;
++	case MTK_CSUM_SKIP_L4:
++		WRITE_ONCE(mtk_csum_dbg_skip_l4,
++			   READ_ONCE(mtk_csum_dbg_skip_l4) + 1);
++		break;
++	default:
++		WRITE_ONCE(mtk_csum_dbg_skip_len,
++			   READ_ONCE(mtk_csum_dbg_skip_len) + 1);
++		break;
++	}
++}
++
++static void mtk_csum_dbg_check(struct sk_buff *skb, struct net_device *dev,
++			       bool hw_ok)
++{
++	unsigned long n;
++	u32 l4len = 0;
++	u8 proto = 0;
++	bool ip_bad;
++	int ret;
++
++	/* only the plain GMAC paths are interesting, DSA frames carry tags */
++	if (netdev_uses_dsa(dev))
++		return;
++
++	ip_bad = mtk_csum_dbg_ipcsum_bad(skb);
++	if (ip_bad)
++		WRITE_ONCE(mtk_csum_dbg_ip_hdr_bad,
++			   READ_ONCE(mtk_csum_dbg_ip_hdr_bad) + 1);
++
++	ret = mtk_csum_dbg_verify(skb, &l4len, &proto);
++
++	WRITE_ONCE(mtk_csum_dbg_checked, READ_ONCE(mtk_csum_dbg_checked) + 1);
++	if (ret < 0) {
++		mtk_csum_dbg_skip(ret);
++		return;
++	}
++
++	if (ret) {
++		if (!hw_ok) {
++			WRITE_ONCE(mtk_csum_dbg_ok_hw_bad,
++				   READ_ONCE(mtk_csum_dbg_ok_hw_bad) + 1);
++			if (proto == IPPROTO_TCP || proto == IPPROTO_UDP) {
++				n = READ_ONCE(mtk_csum_dbg_hw_bad_tcpudp) + 1;
++				WRITE_ONCE(mtk_csum_dbg_hw_bad_tcpudp, n);
++				if (n <= MTK_CSUM_DBG_LOG_MAX || !(n % 100))
++					mtk_csum_dbg_log_hwbad(skb, dev, n,
++							       l4len, proto,
++							       ip_bad);
++			}
++		}
++		return;
++	}
++
++	if (hw_ok)
++		WRITE_ONCE(mtk_csum_dbg_bad_hw_ok,
++			   READ_ONCE(mtk_csum_dbg_bad_hw_ok) + 1);
++	else
++		WRITE_ONCE(mtk_csum_dbg_bad_hw_bad,
++			   READ_ONCE(mtk_csum_dbg_bad_hw_bad) + 1);
++	WRITE_ONCE(mtk_csum_dbg_bad, READ_ONCE(mtk_csum_dbg_bad) + 1);
++
++	n = READ_ONCE(mtk_csum_dbg_logged) + 1;
++	WRITE_ONCE(mtk_csum_dbg_logged, n);
++	if (n <= MTK_CSUM_DBG_LOG_MAX || !(n % 1000))
++		mtk_csum_dbg_log(skb, dev, n, hw_ok, l4len, proto);
++}
++
+ static int mtk_poll_rx(struct napi_struct *napi, int budget,
+ 		       struct mtk_eth *eth)
+ {
+@@ -2812,6 +3145,10 @@ static int mtk_poll_rx(struct napi_struc
+ 			skb_checksum_none_assert(skb);
+ 		skb->protocol = eth_type_trans(skb, netdev);
+ 
++		if (unlikely(mtk_rx_csum_dbg))
++			mtk_csum_dbg_check(skb, netdev,
++					   !!(*rxdcsum & eth->soc->rx.dma_l4_valid));
++
+ 		/* When using VLAN untagging in combination with DSA, the
+ 		 * hardware treats the MTK special tag as a VLAN and untags it.
+ 		 */

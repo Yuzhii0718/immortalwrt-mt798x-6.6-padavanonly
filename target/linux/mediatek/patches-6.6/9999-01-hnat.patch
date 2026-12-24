@@ -1,15 +1,5 @@
-diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/mediatek/mtk_eth_soc.h
---- a/drivers/net/ethernet/mediatek/mtk_eth_soc.h	2025-06-15 22:32:46.146001496 +0800
-+++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.h	2025-06-16 22:18:52.874002024 +0800
-@@ -26,7 +26,7 @@
- #define MTK_MAX_DSA_PORTS	7
- #define MTK_DSA_PORT_MASK	GENMASK(2, 0)
- 
--#define MTK_QDMA_NUM_QUEUES	16
-+#define MTK_QDMA_NUM_QUEUES	16
- #define MTK_QDMA_QUEUE_MASK	((1ULL << MTK_QDMA_NUM_QUEUES) - 1)
- #define MTK_QDMA_PAGE_SIZE	2048
- #define MTK_MAX_RX_LENGTH	1536
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.h
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.h
 @@ -439,7 +439,7 @@
  
  /* QDMA TX NUM */
@@ -67,7 +57,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/
  #define MTK_ETHTOOL_STAT(x) { #x, \
  			      offsetof(struct mtk_hw_stats, x) / sizeof(u64) }
  
-@@ -939,7 +942,6 @@ static void mtk_set_queue_speed(struct m
+@@ -938,7 +941,6 @@ static void mtk_set_queue_speed(struct m
  {
  	const struct mtk_soc_data *soc = eth->soc;
  	u32 ofs, val;
@@ -75,7 +65,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/
  	if (!MTK_HAS_CAPS(soc->caps, MTK_QDMA))
  		return;
  
-@@ -1865,6 +1867,12 @@ static int mtk_tx_map(struct sk_buff *sk
+@@ -1864,6 +1866,12 @@ static int mtk_tx_map(struct sk_buff *sk
  	/* TX SG offload */
  	txd = itxd;
  	txd_pdma = qdma_to_pdma(ring, txd);
@@ -88,7 +78,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/
  
  	for (i = 0; i < skb_shinfo(skb)->nr_frags; i++) {
  		skb_frag_t *frag = &skb_shinfo(skb)->frags[i];
-@@ -2483,6 +2491,9 @@ static int mtk_poll_rx(struct napi_struc
+@@ -2482,6 +2490,9 @@ static int mtk_poll_rx(struct napi_struc
  			mac = RX_DMA_GET_SPORT(trxd.rxd4) - 1;
  		}
  
@@ -98,7 +88,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/
  		if (unlikely(mac < 0 || mac >= MTK_MAX_DEVS ||
  			     !eth->netdev[mac]))
  			goto release_desc;
-@@ -2620,9 +2631,6 @@ static int mtk_poll_rx(struct napi_struc
+@@ -2619,9 +2630,6 @@ static int mtk_poll_rx(struct napi_struc
  		skb_hnat_alg(skb) = 0;
  		skb_hnat_filled(skb) = 0;
  		skb_hnat_magic_tag(skb) = HNAT_MAGIC_TAG;
@@ -108,7 +98,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/
  
  		if (skb_hnat_reason(skb) == HIT_BIND_FORCE_TO_CPU) {
  			trace_printk("[%s] reason=0x%x(force to CPU) from WAN to Ext\n",
-@@ -3011,14 +3019,12 @@ static int mtk_tx_alloc(struct mtk_eth *
+@@ -3010,14 +3018,12 @@ static int mtk_tx_alloc(struct mtk_eth *
  			ring->phys + ((ring_size - 1) * sz),
  			soc->reg_map->qdma.crx_ptr);
  		mtk_w32(eth, ring->last_free_ptr, soc->reg_map->qdma.drx_ptr);
@@ -123,7 +113,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/
  			if (mtk_is_netsys_v3_or_greater(eth) &&
  			    (eth->soc->caps != MT7988_CAPS)) {
  				val |= FIELD_PREP(MTK_QTX_SCH_MIN_RATE_MAN_V3, 1) |
-@@ -4293,9 +4299,6 @@ static int mtk_open(struct net_device *d
+@@ -4294,9 +4300,6 @@ static int mtk_open(struct net_device *d
  			}
  			mtk_gdm_config(eth, target_mac->id, gdm_config);
  		}
@@ -133,7 +123,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/
  
  		mtu = mtk_max_gmac_mtu(eth);
  		for (i = 0; i < ARRAY_SIZE(eth->ppe); i++)
-@@ -5495,7 +5498,16 @@ static void mtk_pending_work(struct work
+@@ -5496,7 +5499,16 @@ static void mtk_pending_work(struct work
  	 * possible race during FE reset since it can run releasing RTNL lock.
  	 */
  	mtk_prepare_for_reset(eth);
@@ -151,7 +141,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/
  	/* stop all devices to make sure that dma is properly shut down */
  	for (i = 0; i < MTK_MAX_DEVS; i++) {
  		if (!eth->netdev[i] || !netif_running(eth->netdev[i]))
-@@ -5533,7 +5545,14 @@ static void mtk_pending_work(struct work
+@@ -5534,7 +5546,14 @@ static void mtk_pending_work(struct work
  
  	mtk_wed_fe_reset_complete();
  	mtk_restore_qdma_cfg(eth);
@@ -167,7 +157,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/
  	rtnl_unlock();
  }
  
-@@ -5930,10 +5949,7 @@ static u16 mtk_select_queue(struct net_d
+@@ -5931,10 +5950,7 @@ static u16 mtk_select_queue(struct net_d
  	struct mtk_mac *mac = netdev_priv(dev);
  	unsigned int queue = 0;
  
@@ -179,7 +169,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/
  
  	if (queue >= dev->num_tx_queues)
  		queue = 0;
-@@ -7213,6 +7229,36 @@ static struct platform_driver mtk_driver
+@@ -7214,6 +7230,36 @@ static struct platform_driver mtk_driver
  	},
  };
  

@@ -14,7 +14,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
 ---
 --- a/drivers/net/ethernet/mediatek/Kconfig
 +++ b/drivers/net/ethernet/mediatek/Kconfig
-@@ -38,6 +38,9 @@
+@@ -38,6 +38,9 @@ config MEDIATEK_NETSYS_V2
  	help
  	  This options enable MTK Ethernet NETSYS V2 support
  
@@ -38,7 +38,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  	 MTK_RX_DONE_INT_V2(ring_no) : \
  	 MTK_RX_DONE_INT_V1(ring_no))
  
-@@ -1725,7 +1727,7 @@
+@@ -1725,7 +1727,7 @@ struct mtk_eth {
  		struct delayed_work monitor_work;
  		atomic_t force;
  		u32 wdidx[3];
@@ -47,7 +47,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  		u32 gdm_txgp_cnt[3];
  		u32 gdm_rxgp_cnt[3];
  		u32 gdm_rxfc_cnt[3];
-@@ -1825,6 +1827,16 @@
+@@ -1825,6 +1827,16 @@ static inline bool mtk_is_netsys_v3_or_g
  }
  #endif
  
@@ -66,7 +66,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  {
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
-@@ -136,6 +136,19 @@
+@@ -201,6 +201,19 @@ static const struct mtk_reg_map mt7986_r
  	.tx_irq_mask		= 0x461c,
  	.tx_irq_status		= 0x4618,
  	.pdma = {
@@ -86,7 +86,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  		.rss_glo_cfg    = 0x2800,
  		.rx_ptr		= 0x4100,
  		.rx_cnt_cfg	= 0x4104,
-@@ -154,6 +167,7 @@
+@@ -219,6 +232,7 @@ static const struct mtk_reg_map mt7986_r
  		.lro_rx1_dly_int	= 0x4270,
  		.lro_ring_dip_dw0	= 0x4304,
  		.lro_ring_ctrl_dw1	= 0x4328,
@@ -94,7 +94,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  	},
  	.qdma = {
  		.qtx_cfg	= 0x4400,
-@@ -1534,7 +1548,7 @@
+@@ -1615,7 +1629,7 @@ static bool mtk_rx_get_desc(struct mtk_e
  	rxd->rxd1 = READ_ONCE(dma_rxd->rxd1);
  	rxd->rxd3 = READ_ONCE(dma_rxd->rxd3);
  	rxd->rxd4 = READ_ONCE(dma_rxd->rxd4);
@@ -103,7 +103,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  		rxd->rxd5 = READ_ONCE(dma_rxd->rxd5);
  		rxd->rxd6 = READ_ONCE(dma_rxd->rxd6);
  		rxd->rxd7 = READ_ONCE(dma_rxd->rxd7);
-@@ -2565,10 +2579,14 @@
+@@ -2646,10 +2660,14 @@ static int mtk_poll_rx(struct napi_struc
  			break;
  
  		/* find out which mac the packet come from. values start at 1 */
@@ -119,7 +119,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  			case PSE_GDM1_PORT:
  			case PSE_GDM2_PORT:
  				mac = val - 1;
-@@ -2584,11 +2602,14 @@
+@@ -2665,11 +2683,14 @@ static int mtk_poll_rx(struct napi_struc
  			mac = RX_DMA_GET_SPORT(trxd.rxd4) - 1;
  		}
  
@@ -139,7 +139,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  		}
  		if (unlikely(mac < 0 || mac >= MTK_MAX_DEVS ||
  			     !eth->netdev[mac]))
-@@ -2601,6 +2622,12 @@
+@@ -2682,6 +2703,12 @@ static int mtk_poll_rx(struct napi_struc
  			goto release_desc;
  
  		pktlen = RX_DMA_GET_PLEN0(trxd.rxd2);
@@ -152,7 +152,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  
  		/* alloc new buffer */
  		if (ring->page_pool) {
-@@ -2684,15 +2711,13 @@
+@@ -2765,15 +2792,13 @@ static int mtk_poll_rx(struct napi_struc
  		skb->dev = netdev;
  		bytes += skb->len;
  
@@ -169,7 +169,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  			hash = trxd.rxd4 & MTK_RXD4_FOE_ENTRY;
  			if (hash != MTK_RXD4_FOE_ENTRY)
  				skb_set_hash(skb, jhash_1word(hash, 0),
-@@ -2719,7 +2744,7 @@
+@@ -2800,7 +2825,7 @@ static int mtk_poll_rx(struct napi_struc
  		}
  
  #if defined(CONFIG_NET_MEDIATEK_HNAT) || defined(CONFIG_NET_MEDIATEK_HNAT_MODULE)
@@ -178,7 +178,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  			*(u32 *)(skb->head) = trxd.rxd5;
  		else
  			*(u32 *)(skb->head) = trxd.rxd4;
-@@ -3282,7 +3307,7 @@
+@@ -3375,7 +3400,7 @@ static int mtk_rx_alloc(struct mtk_eth *
  
  		rxd->rxd3 = 0;
  		rxd->rxd4 = 0;
@@ -187,7 +187,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  			rxd->rxd5 = 0;
  			rxd->rxd6 = 0;
  			rxd->rxd7 = 0;
-@@ -4646,11 +4671,13 @@
+@@ -4754,11 +4779,13 @@ static void mtk_dim_rx(struct work_struc
  		mtk_m32(eth, MTK_PDMA_DELAY_TX_MASK,
  			val << MTK_PDMA_DELAY_TX_PTIME_SHIFT, reg_map->qdma.delay_irq);
  
@@ -205,7 +205,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  	} else {
  		val = val | (val << MTK_PDMA_DELAY_RX_RING_SHIFT);
  		mtk_w32(eth, val, reg_map->pdma.rx_delay_irq);
-@@ -4685,7 +4712,7 @@
+@@ -4793,7 +4820,7 @@ static void mtk_dim_tx(struct work_struc
  		mtk_m32(eth, MTK_PDMA_DELAY_RX_MASK,
  			val >> MTK_PDMA_DELAY_TX_PTIME_SHIFT, reg_map->qdma.delay_irq);
  
@@ -214,7 +214,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  		mtk_m32(eth, MTK_PDMA_DELAY_TX_MASK, val, reg_map->pdma.delay_irq);
  	} else {
  		mtk_w32(eth, val >> MTK_PDMA_DELAY_TX_PTIME_SHIFT,
-@@ -4934,7 +4961,8 @@
+@@ -5042,7 +5069,8 @@ static bool mtk_hw_check_dma_hang(struct
  
  	/* WDMA sanity checks */
  	for (i = 0; i < 3; i++) {
@@ -224,7 +224,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  			continue;
  
  		wdidx = mtk_r32(eth, reg_map->wdma_base[i] + 0xc);
-@@ -5076,12 +5104,14 @@
+@@ -5184,12 +5212,14 @@ skip_gmac:
  		eth->reset.gdm_rxgp_cnt[i] = rxgp_cnt;
  	}
  
@@ -243,7 +243,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  		if (adidx != eth->reset.adidx[i])
  			adma_hang = false;
  
-@@ -5205,7 +5235,7 @@
+@@ -5313,7 +5343,7 @@ static int mtk_hw_init(struct mtk_eth *e
  	if (!MTK_HAS_CAPS(eth->soc->caps, MTK_SOC_MT7628))
  		mtk_mdio_config(eth);
  
@@ -252,7 +252,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  		/* Set FE to PDMAv2 if necessary */
  		val = mtk_r32(eth, MTK_FE_GLO_MISC);
  		mtk_w32(eth,  val | BIT(4), MTK_FE_GLO_MISC);
-@@ -5257,7 +5287,7 @@
+@@ -5365,7 +5395,7 @@ static int mtk_hw_init(struct mtk_eth *e
  	mtk_w32(eth, MTK_TX_DONE_INT, reg_map->qdma.int_grp);
  	mtk_w32(eth, MTK_RX_DONE_INT(0), reg_map->qdma.int_grp + 4);
  
@@ -261,7 +261,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  		mtk_w32(eth, 0x210FFFF2, MTK_FE_INT_GRP);
  	} else {
  		mtk_w32(eth, MTK_TX_DONE_INT, reg_map->pdma.int_grp);
-@@ -5923,6 +5953,9 @@
+@@ -6040,6 +6070,9 @@ static int mtk_get_rxfh(struct net_devic
  	struct mtk_rss_params *rss_params = &eth->rss_params;
  	int i;
  
@@ -271,17 +271,17 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  	if (hfunc)
  		*hfunc = ETH_RSS_HASH_TOP;	/* Toeplitz */
  
-@@ -5947,6 +5980,9 @@
- 	struct mtk_rss_params *rss_params = &eth->rss_params;
+@@ -6065,6 +6098,9 @@ static int mtk_set_rxfh(struct net_devic
  	const struct mtk_reg_map *reg_map = eth->soc->reg_map;
  	int i;
-+
+ 
 +	if (mtk_admav2_test(eth))
 +		return -EOPNOTSUPP;
- 
++
  	if (hfunc != ETH_RSS_HASH_NO_CHANGE &&
  	    hfunc != ETH_RSS_HASH_TOP)
-@@ -6719,7 +6755,9 @@
+ 		return -EOPNOTSUPP;
+@@ -6836,7 +6872,9 @@ static int mtk_probe(struct platform_dev
  	if (err)
  		goto err_wed_exit;
  
@@ -292,7 +292,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  
  	for_each_child_of_node(pdev->dev.of_node, mac_np) {
  		if (!of_device_is_compatible(mac_np,
-@@ -6789,7 +6827,8 @@
+@@ -6906,7 +6944,8 @@ static int mtk_probe(struct platform_dev
  		if (err)
  			goto err_free_dev;
  
@@ -302,7 +302,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  			err = devm_request_irq(eth->dev, eth->irq_pdma[0],
  					       mtk_handle_irq_rx, IRQF_SHARED,
  					       dev_name(eth->dev), &eth->rx_napi[0]);
-@@ -7125,10 +7164,17 @@
+@@ -7293,10 +7332,17 @@ static const struct mtk_soc_data mt7981_
  		.fq_dma_size = MTK_DMA_SIZE(2K),
  	},
  	.rx = {
@@ -320,7 +320,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  		.dma_size = MTK_DMA_SIZE(2K),
  	},
  };
-@@ -7155,10 +7201,17 @@
+@@ -7323,10 +7369,17 @@ static const struct mtk_soc_data mt7986_
  		.fq_dma_size = MTK_DMA_SIZE(2K),
  	},
  	.rx = {
@@ -340,7 +340,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  };
 --- a/drivers/net/ethernet/mediatek/mtk_eth_dbg.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_dbg.c
-@@ -1405,7 +1405,7 @@
+@@ -1405,7 +1405,7 @@ int rx_ring_read(struct seq_file *seq, v
  			continue;
  
  		seq_printf(seq, "[Ring%d] next to read: %d\n", j,
@@ -349,7 +349,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  		for (i = 0; i < ring->dma_size; i++) {
  			rx_ring = ring->dma + i * eth->soc->rx.desc_size;
  
-@@ -1413,7 +1413,7 @@
+@@ -1413,7 +1413,7 @@ int rx_ring_read(struct seq_file *seq, v
  				   rx_ring->rxd1, rx_ring->rxd2,
  				   rx_ring->rxd3, rx_ring->rxd4);
  
@@ -358,7 +358,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  				seq_printf(seq, " %08x %08x %08x %08x",
  					   rx_ring->rxd5, rx_ring->rxd6,
  					   rx_ring->rxd7, rx_ring->rxd8);
-@@ -1520,7 +1520,7 @@
+@@ -1520,7 +1520,7 @@ int dbg_regs_read(struct seq_file *seq,
  					   i * MTK_QRX_OFFSET));
  		}
  	}
@@ -369,7 +369,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  				   MTK_HW_LRO_RING(i),
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.h
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.h
-@@ -627,10 +627,12 @@
+@@ -627,10 +627,12 @@ struct foe_entry {
   
   
  #if defined(CONFIG_MEDIATEK_NETSYS_RX_V2)
@@ -382,7 +382,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  #define DEF_ETRY_NUM		16384
  /* feasible values : 32768, 16384, 8192, 4096, 2048, 1024 */
  #define DEF_ETRY_NUM_CFG	TABLE_16K
-@@ -860,7 +862,8 @@
+@@ -860,7 +862,8 @@ enum FoeIpAct {
  #define entry_hnat_state(e) (e->bfib1.state)
  
  #define skb_hnat_is_hashed(skb)                                                \
@@ -394,7 +394,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  #define FROM_GE_PPD(skb) (skb_hnat_iface(skb) == FOE_MAGIC_GE_PPD)
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_debugfs.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_debugfs.c
-@@ -112,7 +112,7 @@
+@@ -112,7 +112,7 @@ uint32_t foe_dump_pkt(struct sk_buff *sk
  	pr_info("SP=%d\n", skb_hnat_sport(skb));
  
  	/* some special alert occurred, so entry_num is useless (just skip it) */
@@ -405,7 +405,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  	/* PPE: IPv4 packet=IPV4_HNAT IPv6 packet=IPV6_ROUTE */
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
-@@ -593,11 +593,7 @@
+@@ -597,11 +597,7 @@ unsigned int do_hnat_ext_to_ge2(struct s
  		if (ext_vlan !=0)
           		__vlan_hwaccel_put_tag(skb, htons(ETH_P_8021Q), ext_vlan); 
  
@@ -418,7 +418,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  			skb_set_hash(skb, skb_hnat_entry(skb) >> 1, PKT_HASH_TYPE_L4);
  
  		set_from_extge(skb);
-@@ -2350,6 +2346,11 @@
+@@ -2354,6 +2350,11 @@ static unsigned int mtk_hnat_nf_post_rou
  	if (unlikely(skb->mark == HNAT_EXCEPTION_TAG))
  		return 0;
  
@@ -430,7 +430,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  	if (out->netdev_ops->ndo_flow_offload_check) {
  		out->netdev_ops->ndo_flow_offload_check(&hw_path);
  		out = (IS_GMAC1_MODE) ? hw_path.virt_dev : hw_path.dev;
-@@ -2358,7 +2359,9 @@
+@@ -2362,7 +2363,9 @@ static unsigned int mtk_hnat_nf_post_rou
  	if (!IS_LAN(out) && !IS_WAN(out) && !IS_EXT(out))
  		return 0;
  
@@ -441,7 +441,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  		return 0;
   
  	trace_printk("[%s] case hit, %x-->%s, reason=%x\n", __func__,
-@@ -2410,6 +2413,7 @@
+@@ -2414,6 +2417,7 @@ static unsigned int mtk_hnat_nf_post_rou
  	return 0;
  }
  
@@ -449,7 +449,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  static unsigned int
  mtk_hnat_inet_local_in(void *priv,
                         struct sk_buff *skb,
-@@ -2435,6 +2439,8 @@
+@@ -2439,6 +2443,8 @@ mtk_hnat_inet_local_in(void *priv,
                  return NF_ACCEPT;
  }
  
@@ -458,7 +458,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  static unsigned int
  mtk_hnat_br_nf_local_in(void *priv, struct sk_buff *skb,
  			const struct nf_hook_state *state)
-@@ -2461,7 +2467,7 @@
+@@ -2465,7 +2471,7 @@ mtk_hnat_br_nf_local_in(void *priv, stru
  		veth = (struct vlan_ethhdr *)skb_mac_header(skb);
  
  		if (eth_hdr(skb)->h_proto == HQOS_MAGIC_TAG) {
@@ -467,7 +467,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  			skb_hnat_reason(skb) = HIT_BIND_FORCE_TO_CPU;
  		}
  	}
-@@ -2674,7 +2680,7 @@
+@@ -2678,7 +2684,7 @@ mtk_pong_hqos_handler(void *priv, struct
  	veth = (struct vlan_ethhdr *)skb_mac_header(skb);
  
  	if (IS_HQOS_MODE && eth_hdr(skb)->h_proto == HQOS_MAGIC_TAG) {
@@ -476,7 +476,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  		skb_hnat_reason(skb) = HIT_BIND_FORCE_TO_CPU;
  	}
  
-@@ -2779,6 +2785,7 @@
+@@ -2783,6 +2789,7 @@ static unsigned int mtk_hnat_br_nf_forwa
  }
  
  static struct nf_hook_ops mtk_hnat_nf_ops[] __read_mostly = {
@@ -484,7 +484,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  	{
          .hook     = mtk_hnat_inet_local_in,
          .pf       = NFPROTO_IPV4,
-@@ -2791,6 +2798,7 @@
+@@ -2795,6 +2802,7 @@ static struct nf_hook_ops mtk_hnat_nf_op
          .hooknum  = NF_INET_LOCAL_IN,
          .priority = NF_IP_PRI_LAST,
  	},
@@ -492,7 +492,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  	{
  		.hook = mtk_hnat_nf_conntrack,
  		.pf = NFPROTO_IPV4,
-@@ -2895,7 +2903,7 @@
+@@ -2899,7 +2907,7 @@ int mtk_hqos_ptype_cb(struct sk_buff *sk
  {
  	struct vlan_ethhdr *veth = (struct vlan_ethhdr *)skb_mac_header(skb);
  
@@ -503,7 +503,7 @@ Remove this patch and rebuild the kernel and Wi-Fi modules to revert.
  	do_hnat_ge_to_ext(skb, __func__);
 --- a/include/net/ra_nat.h
 +++ b/include/net/ra_nat.h
-@@ -199,11 +199,13 @@
+@@ -199,11 +199,13 @@ struct pdma_rx_desc_info4 {
  
  #if defined(CONFIG_MEDIATEK_NETSYS_RX_V2)
  struct head_rx_descinfo4 {

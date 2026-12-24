@@ -10,7 +10,7 @@ against upstream behavior on NETSYS v2.
 ---
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
-@@ -156,65 +156,22 @@
+@@ -156,65 +156,22 @@ unlock:
  	return err;
  }
  
@@ -36,19 +36,8 @@ against upstream behavior on NETSYS v2.
 -	cr_set_field(base + PPE_TB_CFG, SCAN_MODE, 0);
 -	enabled = readl(ctrl) & CAH_EN;
 -	cr_set_field(ctrl, CAH_EN, 0);
-+static void hnat_cache_update(u32 id, int enable)
-+{
-+	void __iomem *ctrl;
-+
-+	if (id >= CFG_PPE_NUM || id >= MAX_PPE_NUM)
-+		return;
-+
-+	ctrl = hnat_priv->ppe_base[id] + PPE_CAH_CTRL;
-+	spin_lock_bh(&hnat_priv->cah_lock);
-+	/* Publish FOE writes before invalidating this PPE's entire cache. */
-+	dma_wmb();
- 	cr_set_field(ctrl, CAH_X_MODE, 1);
- 	cr_set_field(ctrl, CAH_X_MODE, 0);
+-	cr_set_field(ctrl, CAH_X_MODE, 1);
+-	cr_set_field(ctrl, CAH_X_MODE, 0);
 -
 -	/* Reserve line zero by writing its tag word with state LOCK. */
 -	cr_set_field(base + PPE_CAH_LINE_RW, LINE_RW, 0);
@@ -66,19 +55,27 @@ against upstream behavior on NETSYS v2.
 -	return err;
 -}
 -
--static void hnat_cache_update(u32 id, int enable)
--{
+ static void hnat_cache_update(u32 id, int enable)
+ {
 -	void __iomem *base;
 -	int err = 0;
--
++	void __iomem *ctrl;
+ 
 -	if (id >= CFG_PPE_NUM)
--		return;
++	if (id >= CFG_PPE_NUM || id >= MAX_PPE_NUM)
+ 		return;
 -	base = hnat_priv->ppe_base[id];
--	spin_lock_bh(&hnat_priv->cah_lock);
++
++	ctrl = hnat_priv->ppe_base[id] + PPE_CAH_CTRL;
+ 	spin_lock_bh(&hnat_priv->cah_lock);
 -	if (enable)
 -		err = hnat_cache_clear_locked(base);
 -	if (enable >= 0 && !err)
 -		cr_set_field(base + PPE_CAH_CTRL, CAH_EN, enable);
++	/* Publish FOE writes before invalidating this PPE's entire cache. */
++	dma_wmb();
++	cr_set_field(ctrl, CAH_X_MODE, 1);
++	cr_set_field(ctrl, CAH_X_MODE, 0);
 +	if (enable >= 0)
 +		cr_set_field(ctrl, CAH_EN, !!enable);
  	spin_unlock_bh(&hnat_priv->cah_lock);
@@ -89,7 +86,7 @@ against upstream behavior on NETSYS v2.
  }
  
  void hnat_cache_clr(u32 id)
-@@ -514,6 +471,7 @@
+@@ -514,6 +471,7 @@ static int hnat_hw_init(u32 ppe_id)
  
  	/* set ip proto */
  	writel(0xFFFFFFFF, hnat_priv->ppe_base[ppe_id] + PPE_IP_PROT_CHK);
@@ -97,7 +94,7 @@ against upstream behavior on NETSYS v2.
  
  	/* enable FOE */
  	cr_set_bits(hnat_priv->ppe_base[ppe_id] + PPE_FLOW_CFG,
-@@ -569,7 +527,6 @@
+@@ -569,7 +527,6 @@ static int hnat_hw_init(u32 ppe_id)
  	/* writel(0x55555555, hnat_priv->ppe_base[ppe_id] + PPE_DFT_CPORT); */ /* qdma */
  	cr_set_field(hnat_priv->ppe_base[ppe_id] + PPE_GLO_CFG, TTL0_DRP, 0);
  	cr_set_field(hnat_priv->ppe_base[ppe_id] + PPE_GLO_CFG, MCAST_TB_EN, 1);
@@ -105,7 +102,7 @@ against upstream behavior on NETSYS v2.
  
  	if (hnat_priv->data->version == MTK_HNAT_V4) {
  		writel(0xcb777, hnat_priv->ppe_base[ppe_id] + PPE_DFT_CPORT1);
-@@ -683,9 +640,6 @@
+@@ -683,9 +640,6 @@ static void hnat_stop(u32 ppe_id)
  
  	dev_info(hnat_priv->dev, "hwnat stop\n");
  
@@ -115,7 +112,7 @@ against upstream behavior on NETSYS v2.
  	if (hnat_priv->foe_table_cpu[ppe_id]) {
  		entry = hnat_priv->foe_table_cpu[ppe_id];
  		end = hnat_priv->foe_table_cpu[ppe_id] + hnat_priv->foe_etry_num;
-@@ -694,7 +648,8 @@
+@@ -694,7 +648,8 @@ static void hnat_stop(u32 ppe_id)
  			entry++;
  		}
  	}
@@ -127,7 +124,7 @@ against upstream behavior on NETSYS v2.
  	/* disable scan mode and keep-alive */
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
-@@ -1964,6 +1964,9 @@
+@@ -1964,6 +1964,9 @@ static unsigned int skb_to_hnat_info(str
  	memcpy(foe, &entry, sizeof(entry));
  	dma_wmb();
  	spin_unlock(&hnat_priv->entry_lock);
@@ -137,7 +134,7 @@ against upstream behavior on NETSYS v2.
  	/*reset statistic for this entry*/
  	if (hnat_priv->data->per_flow_accounting)
  		memset(&hnat_priv->acct[skb_hnat_ppe(skb)][skb_hnat_entry(skb)],
-@@ -2160,6 +2163,7 @@
+@@ -2160,6 +2163,7 @@ int mtk_sw_nat_hook_tx(struct sk_buff *s
  	memcpy(&entry->bfib1, &bfib1_tx, sizeof(bfib1_tx));
  	dma_wmb();
  	spin_unlock(&hnat_priv->entry_lock);

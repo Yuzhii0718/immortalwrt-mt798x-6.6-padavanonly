@@ -6,7 +6,7 @@ caller continue with a freed skb when VLAN insertion fails.
 ---
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
-@@ -554,9 +554,10 @@
+@@ -554,9 +554,10 @@ unsigned int do_hnat_ext_to_ge(struct sk
  
  		vlan_id = skb_vlan_tag_get_id(skb);
  		if (unlikely(vlan_id)) {
@@ -18,7 +18,7 @@ caller continue with a freed skb when VLAN insertion fails.
  		}
  		
  		/*set where we come from*/
-@@ -1017,9 +1018,10 @@
+@@ -1017,9 +1018,10 @@ static unsigned int do_hnat_cpu_to_ge(st
  		set_to_ppe(skb);
                  vlan_id = skb_vlan_tag_get_id(skb);
                  if (unlikely(vlan_id)) {

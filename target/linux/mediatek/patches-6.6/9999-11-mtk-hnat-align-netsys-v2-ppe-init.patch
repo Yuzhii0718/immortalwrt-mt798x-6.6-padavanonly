@@ -8,7 +8,7 @@ Require the configured table size on NETSYS v2 for both PPEs.
 ---
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
-@@ -456,10 +456,59 @@
+@@ -456,11 +456,60 @@ static void hnat_roaming_disable(void)
  	pr_info("hnat roaming work disable\n");
  }
  
@@ -58,29 +58,30 @@ Require the configured table size on NETSYS v2 for both PPEs.
  {
  	if (ppe_id >= CFG_PPE_NUM)
  		return -EINVAL;
-+
+ 
 +	writel(hnat_priv->foe_table_dev[ppe_id],
 +	       hnat_priv->ppe_base[ppe_id] + PPE_TB_BASE);
 +	if (hnat_priv->data->version == MTK_HNAT_V4) {
 +		hnat_init_v4(ppe_id);
 +		goto accounting;
 +	}
- 
++
  	/* setup hashing */
  	cr_set_field(hnat_priv->ppe_base[ppe_id] + PPE_TB_CFG, TB_ETRY_NUM, hnat_priv->etry_num_cfg);
-@@ -479,11 +528,6 @@
- 		    BIT_IPV4_NAT_FRAG_EN | BIT_IPV4_HASH_GREK |
+ 	cr_set_field(hnat_priv->ppe_base[ppe_id] + PPE_TB_CFG, HASH_MODE, HASH_MODE_1);
+@@ -480,11 +529,6 @@ static int hnat_hw_init(u32 ppe_id)
  		    BIT_IPV4_DSL_EN | BIT_IPV6_6RD_EN |
  		    BIT_IPV6_3T_ROUTE_EN | BIT_IPV6_5T_ROUTE_EN);
--
+ 
 -
 -	if (hnat_priv->data->version == MTK_HNAT_V4)
 -		cr_set_bits(hnat_priv->ppe_base[ppe_id] + PPE_FLOW_CFG,
 -			    BIT_IPV4_MAPE_EN | BIT_IPV4_MAPT_EN);
- 
+-
  	/* setup FOE aging */
  	cr_set_field(hnat_priv->ppe_base[ppe_id] + PPE_TB_CFG, NTU_AGE, 1);
-@@ -528,14 +572,10 @@
+ 	cr_set_field(hnat_priv->ppe_base[ppe_id] + PPE_TB_CFG, UNBD_AGE, 1);
+@@ -528,14 +572,10 @@ static int hnat_hw_init(u32 ppe_id)
  	cr_set_field(hnat_priv->ppe_base[ppe_id] + PPE_GLO_CFG, TTL0_DRP, 0);
  	cr_set_field(hnat_priv->ppe_base[ppe_id] + PPE_GLO_CFG, MCAST_TB_EN, 1);
  
@@ -98,7 +99,7 @@ Require the configured table size on NETSYS v2 for both PPEs.
  		cr_set_field(hnat_priv->ppe_base[ppe_id] + PPE_MIB_CFG, MIB_EN, 1);
  		cr_set_field(hnat_priv->ppe_base[ppe_id] + PPE_MIB_CFG, MIB_READ_CLEAR, 1);
  		cr_set_field(hnat_priv->ppe_base[ppe_id] + PPE_MIB_CAH_CTRL, MIB_CAH_EN, 1);
-@@ -556,24 +596,22 @@
+@@ -556,24 +596,22 @@ static int hnat_start(u32 ppe_id)
  	if (ppe_id >= CFG_PPE_NUM)
  		return -EINVAL;
  
@@ -117,15 +118,13 @@ Require the configured table size on NETSYS v2 for both PPEs.
 +					   &hnat_priv->foe_table_dev[ppe_id], GFP_KERNEL);
  		if (hnat_priv->foe_table_cpu[ppe_id])
  			break;
--	}
--
--	if (!hnat_priv->foe_table_cpu[ppe_id])
--		return -1;
 +		if (hnat_priv->data->version == MTK_HNAT_V4 || !etry_num_cfg)
 +			return -ENOMEM;
 +		hnat_priv->foe_etry_num /= 2;
-+	}
-+
+ 	}
+ 
+-	if (!hnat_priv->foe_table_cpu[ppe_id])
+-		return -1;
  	dev_info(hnat_priv->dev, "PPE%d entry number = %d\n",
  		 ppe_id, hnat_priv->foe_etry_num);
  
@@ -133,7 +132,7 @@ Require the configured table size on NETSYS v2 for both PPEs.
  	memset(hnat_priv->foe_table_cpu[ppe_id], 0, foe_table_sz);
  
  	if (hnat_priv->data->version == MTK_HNAT_V1)
-@@ -586,8 +624,6 @@
+@@ -586,8 +624,6 @@ static int hnat_start(u32 ppe_id)
  					   &hnat_priv->foe_mib_dev[ppe_id], GFP_KERNEL);
  		if (!hnat_priv->foe_mib_cpu[ppe_id])
  			return -1;
@@ -142,7 +141,7 @@ Require the configured table size on NETSYS v2 for both PPEs.
  		memset(hnat_priv->foe_mib_cpu[ppe_id], 0, foe_mib_tb_sz);
  
  		hnat_priv->acct[ppe_id] =
-@@ -776,8 +812,6 @@
+@@ -776,8 +812,6 @@ int hnat_warm_init(void)
  	for (ppe_id = 0; ppe_id < CFG_PPE_NUM; ppe_id++) {
  		foe_table_sz =
  			hnat_priv->foe_etry_num * sizeof(struct foe_entry);
@@ -151,7 +150,7 @@ Require the configured table size on NETSYS v2 for both PPEs.
  		memset(hnat_priv->foe_table_cpu[ppe_id], 0, foe_table_sz);
  
  		if (hnat_priv->data->version == MTK_HNAT_V1)
-@@ -786,8 +820,6 @@
+@@ -786,8 +820,6 @@ int hnat_warm_init(void)
  		if (hnat_priv->data->per_flow_accounting) {
  			foe_mib_tb_sz =
  				hnat_priv->foe_etry_num * sizeof(struct mib_entry);

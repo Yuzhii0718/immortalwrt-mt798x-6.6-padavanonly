@@ -40,7 +40,7 @@ Subject: [PATCH] backport: netfilter: conntrack: remove UDP-Lite conntrack suppo
  /* Generic netlink helpers */
 --- a/net/netfilter/Kconfig
 +++ b/net/netfilter/Kconfig
-@@ -227,17 +227,6 @@ config NF_CT_PROTO_SCTP
+@@ -219,17 +219,6 @@ config NF_CT_PROTO_SCTP
  
  	  If unsure, say Y.
  
@@ -60,7 +60,7 @@ Subject: [PATCH] backport: netfilter: conntrack: remove UDP-Lite conntrack suppo
  	depends on NETFILTER_ADVANCED
 --- a/net/netfilter/nf_conntrack_core.c
 +++ b/net/netfilter/nf_conntrack_core.c
-@@ -327,9 +327,6 @@ nf_ct_get_tuple(const struct sk_buff *sk
+@@ -323,9 +323,6 @@ nf_ct_get_tuple(const struct sk_buff *sk
  #endif
  	case IPPROTO_TCP:
  	case IPPROTO_UDP:
@@ -70,7 +70,7 @@ Subject: [PATCH] backport: netfilter: conntrack: remove UDP-Lite conntrack suppo
  #ifdef CONFIG_NF_CT_PROTO_SCTP
  	case IPPROTO_SCTP:
  #endif
-@@ -1937,11 +1934,6 @@ static int nf_conntrack_handle_packet(st
+@@ -1932,11 +1929,6 @@ static int nf_conntrack_handle_packet(st
  	case IPPROTO_ICMPV6:
  		return nf_conntrack_icmpv6_packet(ct, skb, ctinfo, state);
  #endif
@@ -217,7 +217,7 @@ Subject: [PATCH] backport: netfilter: conntrack: remove UDP-Lite conntrack suppo
 -#endif
 --- a/net/netfilter/nf_conntrack_standalone.c
 +++ b/net/netfilter/nf_conntrack_standalone.c
-@@ -65,7 +65,6 @@ print_tuple(struct seq_file *s, const st
+@@ -60,7 +60,6 @@ print_tuple(struct seq_file *s, const st
  			   ntohs(tuple->src.u.tcp.port),
  			   ntohs(tuple->dst.u.tcp.port));
  		break;
@@ -225,7 +225,7 @@ Subject: [PATCH] backport: netfilter: conntrack: remove UDP-Lite conntrack suppo
  	case IPPROTO_UDP:
  		seq_printf(s, "sport=%hu dport=%hu ",
  			   ntohs(tuple->src.u.udp.port),
-@@ -270,7 +269,6 @@ static const char* l4proto_name(u16 prot
+@@ -265,7 +264,6 @@ static const char* l4proto_name(u16 prot
  	case IPPROTO_DCCP: return "dccp";
  	case IPPROTO_GRE: return "gre";
  	case IPPROTO_SCTP: return "sctp";

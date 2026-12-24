@@ -6,7 +6,7 @@ when there is already enough space for the HNAT descriptor.
 ---
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat_nf_hook.c
-@@ -995,43 +995,42 @@
+@@ -995,43 +995,42 @@ static unsigned int is_ppe_support_type(
  
  static unsigned int do_hnat_cpu_to_ge(struct sk_buff *skb)
  {
@@ -57,7 +57,6 @@ when there is already enough space for the HNAT descriptor.
 -     		return 0;
 -        }
 -	return -1;
--}
 +		return -1;
 +	}
 +
@@ -75,7 +74,7 @@ when there is already enough space for the HNAT descriptor.
 +	skb->dev = hnat_priv->g_ppdev;
 +	mtk_eth_ppd_xmit(skb, hnat_priv->g_ppdev);
 +	return 0;
-+}
+ }
 +
  static void mtk_hnat_nf_update(struct sk_buff *skb)
  {

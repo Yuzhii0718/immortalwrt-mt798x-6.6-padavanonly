@@ -25,7 +25,7 @@
  
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
-@@ -254,14 +254,18 @@
+@@ -254,14 +254,18 @@ void set_gmac_ppe_fwd(int id, int enable
  	reg = hnat_priv->fe_base + (id ? GDMA2_FWD_CFG : GDMA1_FWD_CFG);
  
  	if (enable) {

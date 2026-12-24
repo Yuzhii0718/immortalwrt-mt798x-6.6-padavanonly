@@ -42,7 +42,7 @@
  
 --- a/net/netfilter/nf_conntrack_standalone.c
 +++ b/net/netfilter/nf_conntrack_standalone.c
-@@ -610,6 +610,7 @@ enum nf_ct_sysctl_index {
+@@ -608,6 +608,7 @@ enum nf_ct_sysctl_index {
  	NF_SYSCTL_CT_CHECKSUM,
  	NF_SYSCTL_CT_LOG_INVALID,
  	NF_SYSCTL_CT_EXPECT_MAX,
@@ -50,7 +50,7 @@
  	NF_SYSCTL_CT_ACCT,
  #ifdef CONFIG_NF_CONNTRACK_EVENTS
  	NF_SYSCTL_CT_EVENTS,
-@@ -688,6 +689,13 @@ static struct ctl_table nf_ct_sysctl_tab
+@@ -686,6 +687,13 @@ static struct ctl_table nf_ct_sysctl_tab
  		.mode		= 0444,
  		.proc_handler	= proc_dointvec,
  	},

@@ -34,7 +34,7 @@ Signed-off-by: Yuzhii0718 <admin@yuzhii0718.eu.org>
 ---
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
-@@ -1561,7 +1561,22 @@ static void mtk_get_stats64(struct net_d
+@@ -1560,7 +1560,22 @@ static void mtk_get_stats64(struct net_d
  			hw_stats->rx_long_errors;
  		storage->rx_over_errors = hw_stats->rx_overflow;
  		storage->rx_crc_errors = hw_stats->rx_fcs_errors;

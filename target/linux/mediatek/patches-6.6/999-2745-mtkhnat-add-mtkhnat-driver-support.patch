@@ -117,7 +117,16 @@
  
  		if (eth->hwlro && mtk_hwlro_stats_ebl &&
  		    IS_HW_LRO_RING(ring->ring_no)) {
-@@ -4234,8 +4262,10 @@ static int mtk_open(struct net_device *d
+@@ -4215,6 +4243,8 @@ static int mtk_open(struct net_device *d
+ 	struct mtk_mac *target_mac;
+ 	int i, err, mtu, ppe_num;
+ 
++	ppe_num = eth->soc->ppe_num;
++
+ 	err = phylink_of_phy_connect(mac->phylink, mac->of_node, 0);
+ 	if (err) {
+ 		netdev_err(dev, "%s: could not attach PHY: %d\n", __func__,
+@@ -4234,8 +4264,10 @@ static int mtk_open(struct net_device *d
  			return err;
  		}
  
@@ -128,7 +137,7 @@
  
  		for (i = 0; i < MTK_MAX_DEVS; i++) {
  			if (!eth->netdev[i])
-@@ -4405,8 +4435,10 @@ static int mtk_stop(struct net_device *d
+@@ -4405,8 +4437,10 @@ static int mtk_stop(struct net_device *d
  
  	mtk_dma_free(eth);
  
@@ -139,7 +148,7 @@
  
  	return 0;
  }
-@@ -6707,6 +6739,7 @@ static int mtk_probe(struct platform_dev
+@@ -6707,6 +6741,7 @@ static int mtk_probe(struct platform_dev
  			goto err_free_dev;
  	}
  
@@ -147,7 +156,7 @@
  	if (eth->soc->offload_version) {
  		u8 ppe_num = eth->soc->ppe_num;
  
-@@ -6727,6 +6760,7 @@ static int mtk_probe(struct platform_dev
+@@ -6727,6 +6762,7 @@ static int mtk_probe(struct platform_dev
  				goto err_deinit_ppe;
  		}
  	}

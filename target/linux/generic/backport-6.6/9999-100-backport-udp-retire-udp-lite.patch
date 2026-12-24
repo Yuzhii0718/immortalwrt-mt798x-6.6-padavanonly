@@ -547,7 +547,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  int inet_recvmsg(struct socket *sock, struct msghdr *msg, size_t size,
  		 int flags)
  {
-@@ -1798,9 +1795,6 @@ static __net_init int ipv4_mib_init_net(
+@@ -1796,9 +1793,6 @@ static __net_init int ipv4_mib_init_net(
  	net->mib.udp_statistics = alloc_percpu(struct udp_mib);
  	if (!net->mib.udp_statistics)
  		goto err_udp_mib;
@@ -557,7 +557,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	net->mib.icmp_statistics = alloc_percpu(struct icmp_mib);
  	if (!net->mib.icmp_statistics)
  		goto err_icmp_mib;
-@@ -1815,8 +1809,6 @@ static __net_init int ipv4_mib_init_net(
+@@ -1813,8 +1807,6 @@ static __net_init int ipv4_mib_init_net(
  err_icmpmsg_mib:
  	free_percpu(net->mib.icmp_statistics);
  err_icmp_mib:
@@ -566,7 +566,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	free_percpu(net->mib.udp_statistics);
  err_udp_mib:
  	free_percpu(net->mib.net_statistics);
-@@ -1832,7 +1824,6 @@ static __net_exit void ipv4_mib_exit_net
+@@ -1830,7 +1822,6 @@ static __net_exit void ipv4_mib_exit_net
  {
  	kfree(net->mib.icmpmsg_statistics);
  	free_percpu(net->mib.icmp_statistics);
@@ -574,7 +574,7 @@ Signed-off-by: Jakub Kicinski <kuba@kernel.org>
  	free_percpu(net->mib.udp_statistics);
  	free_percpu(net->mib.net_statistics);
  	free_percpu(net->mib.ip_statistics);
-@@ -2037,9 +2028,6 @@ static int __init inet_init(void)
+@@ -2035,9 +2026,6 @@ static int __init inet_init(void)
  	/* Setup UDP memory threshold */
  	udp_init();
  

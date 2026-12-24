@@ -8,7 +8,7 @@ Continue stopping the other PPE and report the error.
 ---
 --- a/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
 +++ b/drivers/net/ethernet/mediatek/mtk_hnat/hnat.c
-@@ -639,78 +639,44 @@
+@@ -639,78 +639,44 @@ static int hnat_start(u32 ppe_id)
  	return 0;
  }
  
@@ -16,16 +16,9 @@ Continue stopping the other PPE and report the error.
 -{
 -	unsigned long t_start = jiffies;
 -	u32 r = 0;
-+static int hnat_stop(u32 ppe_id)
-+{
-+	void __iomem *base;
-+	u32 foe_table_sz;
-+	u32 foe_mib_tb_sz;
-+	u32 val, i;
-+	int ret;
- 
- 	if (ppe_id >= CFG_PPE_NUM)
- 		return -EINVAL;
+-
+-	if (ppe_id >= CFG_PPE_NUM)
+-		return -EINVAL;
 -
 -	while (1) {
 -		r = readl((hnat_priv->ppe_base[ppe_id] + 0x0));
@@ -42,18 +35,22 @@ Continue stopping the other PPE and report the error.
 -}
 -
 -static void hnat_stop(u32 ppe_id)
--{
--	u32 foe_table_sz;
--	u32 foe_mib_tb_sz;
++static int hnat_stop(u32 ppe_id)
+ {
++	void __iomem *base;
+ 	u32 foe_table_sz;
+ 	u32 foe_mib_tb_sz;
 -	struct foe_entry *entry, *end;
--
--	if (ppe_id >= CFG_PPE_NUM)
++	u32 val, i;
++	int ret;
+ 
+ 	if (ppe_id >= CFG_PPE_NUM)
 -		return;
--
--	/* send all traffic back to the DMA engine */
++		return -EINVAL;
 +	if (!hnat_priv->foe_table_cpu[ppe_id])
 +		return 0;
-+
+ 
+-	/* send all traffic back to the DMA engine */
 +	base = hnat_priv->ppe_base[ppe_id];
  	set_gmac_ppe_fwd(0, 0);
  	set_gmac_ppe_fwd(1, 0);
@@ -117,7 +114,7 @@ Continue stopping the other PPE and report the error.
  
  	/* free the FOE table */
  	foe_table_sz = hnat_priv->foe_etry_num * sizeof(struct foe_entry);
-@@ -719,7 +685,6 @@
+@@ -719,7 +685,6 @@ static void hnat_stop(u32 ppe_id)
  				  hnat_priv->foe_table_cpu[ppe_id],
  				  hnat_priv->foe_table_dev[ppe_id]);
  	hnat_priv->foe_table_cpu[ppe_id] = NULL;
@@ -125,22 +122,21 @@ Continue stopping the other PPE and report the error.
  
  	if (hnat_priv->data->per_flow_accounting) {
  		foe_mib_tb_sz = hnat_priv->foe_etry_num * sizeof(struct mib_entry);
-@@ -727,9 +692,12 @@
+@@ -727,9 +692,12 @@ static void hnat_stop(u32 ppe_id)
  			dma_free_coherent(hnat_priv->dev, foe_mib_tb_sz,
  					  hnat_priv->foe_mib_cpu[ppe_id],
  					  hnat_priv->foe_mib_dev[ppe_id]);
 -		writel(0, hnat_priv->ppe_base[ppe_id] + PPE_MIB_TB_BASE);
 +		hnat_priv->foe_mib_cpu[ppe_id] = NULL;
  		kfree(hnat_priv->acct[ppe_id]);
--	}
 +		hnat_priv->acct[ppe_id] = NULL;
-+	}
+ 	}
 +
 +	return 0;
  }
  
  static void hnat_release_netdev(void)
-@@ -1028,7 +996,7 @@
+@@ -1028,7 +996,7 @@ err_out1:
  
  static int hnat_remove(struct platform_device *pdev)
  {
@@ -149,7 +145,7 @@ Continue stopping the other PPE and report the error.
  
  	hnat_deinit_debugfs(hnat_priv);
  	hnat_roaming_disable();
-@@ -1039,18 +1007,21 @@
+@@ -1039,18 +1007,21 @@ static int hnat_remove(struct platform_d
  	if (hnat_priv->data->mcast)
  		hnat_mcast_disable();
  

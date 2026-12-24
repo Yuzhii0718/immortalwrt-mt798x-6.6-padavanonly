@@ -1,7 +1,6 @@
-diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.c b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
---- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c	2026-12-15 22:21:03.758000167 +0800
-+++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c	2026-12-17 00:31:10.264002945 +0800
-@@ -2085,8 +2085,7 @@
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+@@ -2186,8 +2186,7 @@ static netdev_tx_t mtk_start_xmit(struct
  		return NETDEV_TX_BUSY;
  	}
  
@@ -11,7 +10,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.c b/drivers/net/ethernet/
  		segs = skb_gso_segment(skb, dev->features & ~NETIF_F_ALL_TSO);
  		if (IS_ERR(segs))
  			goto drop;
-@@ -2113,8 +2112,7 @@
+@@ -2223,8 +2222,7 @@ static netdev_tx_t mtk_start_xmit(struct
  	}
  
  	skb_list_walk_safe(skb, skb, next) {
@@ -21,7 +20,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.c b/drivers/net/ethernet/
  		    mtk_tx_map(skb, dev, tx_num, ring, gso) < 0) {
  				stats->tx_dropped++;
  				dev_kfree_skb_any(skb);
-@@ -2136,6 +2134,56 @@
+@@ -2246,6 +2244,56 @@ dropped:
  	return NETDEV_TX_OK;
  }
  
@@ -78,7 +77,7 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.c b/drivers/net/ethernet/
  static void mtk_update_rx_cpu_idx(struct mtk_eth *eth, struct mtk_rx_ring *ring)
  {
  	mtk_w32(eth, ring->calc_idx, ring->crx_idx_reg);
-@@ -5232,6 +5280,7 @@
+@@ -5377,6 +5425,7 @@ static int mtk_hw_init(struct mtk_eth *e
  
  		/* PSE should drop packets to port 8/9 on WDMA Rx ring full */
  		mtk_w32(eth, 0x00000300, PSE_PPE_DROP(0));
@@ -86,10 +85,9 @@ diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.c b/drivers/net/ethernet/
  
  		/* PSE Free Queue Flow Control  */
  		mtk_w32(eth, 0x01fa01f4, PSE_FQFC_CFG2);
-diff -u -r a/drivers/net/ethernet/mediatek/mtk_eth_soc.h b/drivers/net/ethernet/mediatek/mtk_eth_soc.h
---- a/drivers/net/ethernet/mediatek/mtk_eth_soc.h	2026-12-15 22:21:03.755000167 +0800
-+++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.h	2026-12-15 23:00:56.131000169 +0800
-@@ -1990,6 +1990,7 @@
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.h
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.h
+@@ -1993,6 +1993,7 @@ int mtk_gmac_gephy_path_setup(struct mtk
  int mtk_gmac_rgmii_path_setup(struct mtk_eth *eth, int mac_id);
  int mtk_gmac_usxgmii_path_setup(struct mtk_eth *eth, int mac_id);
  

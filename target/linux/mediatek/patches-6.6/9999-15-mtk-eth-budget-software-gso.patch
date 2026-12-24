@@ -7,7 +7,7 @@ TCP may already have transferred its destructor to the segments.
 ---
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
-@@ -2035,6 +2035,26 @@
+@@ -2116,6 +2116,26 @@ static void mtk_wake_queue(struct mtk_et
  	}
  }
  
@@ -34,7 +34,7 @@ TCP may already have transferred its destructor to the segments.
  static bool mtk_skb_has_small_frag(struct sk_buff *skb)
  {
  	int min_size = 16;
-@@ -2092,6 +2112,15 @@
+@@ -2173,6 +2193,15 @@ static netdev_tx_t mtk_start_xmit(struct
  			goto drop;
  
  		if (segs) {
