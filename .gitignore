@@ -42,6 +42,5 @@ git-src
 
 # For personal use
 .config-*
-ref
-*.patch
-/package/*
+reference/
+/package/private/
