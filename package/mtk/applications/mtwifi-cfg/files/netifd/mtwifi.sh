@@ -16,7 +16,7 @@ MTWIFI_CFG_IFNAME_KEY="mtwifi_ifname"
 drv_mtwifi_init_device_config() {
 	config_add_int txpower beacon_int dtim_period
 	config_add_boolean mu_beamformer dbdc_main whnat bandsteering
-	config_add_string country twt
+	config_add_string country twt pa_power_2g pa_power_5g
 }
 
 drv_mtwifi_init_iface_config() {

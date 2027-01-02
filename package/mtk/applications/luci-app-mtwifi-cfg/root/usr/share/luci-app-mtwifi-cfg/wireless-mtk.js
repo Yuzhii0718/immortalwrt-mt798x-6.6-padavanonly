@@ -1056,6 +1056,32 @@ return view.extend({
 					o = ss.taboption('advanced', form.Value, 'txpower', _('Maximum transmit power'));
 					o.datatype = 'range(1,100)';
 					o.placeholder = 100;
+
+					var pa_power_validate = function(section_id, value) {
+						if (value == null || value === '')
+							return true;
+						var n = /^0x[0-9a-fA-F]+$/.test(value) ? parseInt(value, 16)
+							: (/^\d+$/.test(value) ? parseInt(value, 10) : NaN);
+						return (!isNaN(n) && n >= 0x20 && n <= 0x2E)
+							? true
+							: _('Enter an EEPROM power byte between 0x20 and 0x2E (32-46), leave empty for factory default');
+					};
+
+					o = ss.taboption('advanced', form.Value, 'pa_power_2g',
+						_('PA Power 2.4G (EEPROM byte)'),
+						_('Override the 2.4G PA power byte in the in-memory factory EEPROM (0x20-0x2E). Leave empty for factory default. Requires a wifi restart.'));
+					o.depends({ '_freq': '2g', '!contains': true });
+					o.optional = true;
+					o.placeholder = _('factory default');
+					o.validate = pa_power_validate;
+
+					o = ss.taboption('advanced', form.Value, 'pa_power_5g',
+						_('PA Power 5G (EEPROM byte)'),
+						_('Override the 5G PA power byte in the in-memory factory EEPROM (0x20-0x2E). Leave empty for factory default. Requires a wifi restart.'));
+					o.depends({ '_freq': '5g', '!contains': true });
+					o.optional = true;
+					o.placeholder = _('factory default');
+					o.validate = pa_power_validate;
 				}
 
 				o = s.option(form.SectionValue, '_device', form.NamedSection, radioNet.getName(), 'wifi-iface', _('Interface Configuration'));

@@ -72,3 +72,21 @@ msgstr "覆盖默认 MAC 地址 - 可用地址的范围可能受限于驱动"
 
 msgid "Enables The 802.11k standard provides information to discover the best available access point"
 msgstr "启用 802.11k 自动寻找发现最佳可用接入点的信息"
+
+msgid "PA Power 2.4G (EEPROM byte)"
+msgstr "2.4G 功放功率（EEPROM 字节）"
+
+msgid "PA Power 5G (EEPROM byte)"
+msgstr "5G 功放功率（EEPROM 字节）"
+
+msgid "Override the 2.4G PA power byte in the in-memory factory EEPROM (0x20-0x2E). Leave empty for factory default. Requires a wifi restart."
+msgstr "覆盖内存中 factory EEPROM 的 2.4G 功放功率字节（0x20-0x2E）。留空则使用出厂默认，需重启 WiFi 生效。"
+
+msgid "Override the 5G PA power byte in the in-memory factory EEPROM (0x20-0x2E). Leave empty for factory default. Requires a wifi restart."
+msgstr "覆盖内存中 factory EEPROM 的 5G 功放功率字节（0x20-0x2E）。留空则使用出厂默认，需重启 WiFi 生效。"
+
+msgid "Enter an EEPROM power byte between 0x20 and 0x2E (32-46), leave empty for factory default"
+msgstr "请输入 0x20-0x2E（32-46）之间的 EEPROM 功率字节，留空使用出厂默认"
+
+msgid "factory default"
+msgstr "出厂默认"

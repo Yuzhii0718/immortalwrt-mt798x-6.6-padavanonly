@@ -1,0 +1,227 @@
+--- a/mt_wifi/embedded/common/ee_flash.c
++++ b/mt_wifi/embedded/common/ee_flash.c
+@@ -354,10 +354,210 @@ static NDIS_STATUS rtmp_ee_flash_init(PR
+ 	return NDIS_STATUS_SUCCESS;
+ }
+ 
++#if defined(MT7981) || defined(MT7986)
++/* Allow LuCI to override PA power bytes in the in-memory EEPROM image,
++ * without rewriting the factory partition. Offsets are relative to the
++ * beginning of EEPROMImage (the same buffer sent to firmware via
++ * bufferModeCmdFill()).
++ */
++#define MTWIFI_PA_OVERRIDE_FILE "/etc/config/mtwifi_pa"
++#define MTWIFI_PA_OVERRIDE_MAX_RANGE 8
++/* The byte-to-dBm conversion is performed by the closed-source wifi firmware.
++ * 0x2E (46) is the known safe upper limit of the factory power byte.
++ */
++#define MTWIFI_PA_BYTE_MAX 0x2E
++
++struct mtwifi_pa_range {
++	UINT16 start;
++	UINT16 end;
++};
++
++/* MT7976: MT7981 internal PA / MT7986 external FEM */
++static const struct mtwifi_pa_range pa_7976_5g[] = {{0x441, 0x458}};
++static const struct mtwifi_pa_range pa_7976_2g[] = {{0x465, 0x484}};
++
++/* MT7975: MT7986 internal FEM */
++static const struct mtwifi_pa_range pa_7975_5g[] = {
++	{0x34B, 0x352}, {0x357, 0x35E}, {0x363, 0x36A}, {0x36F, 0x376}
++};
++static const struct mtwifi_pa_range pa_7975_2g[] = {
++	{0x2FC, 0x2FC}, {0x2FF, 0x2FF}, {0x302, 0x302}, {0x305, 0x305}
++};
++
++static INT mtwifi_parse_pa_ranges(const char *s, struct mtwifi_pa_range *ranges, INT max)
++{
++	INT n = 0;
++
++	while (s && *s && n < max) {
++		const char *comma = strchr(s, ',');
++		char item[32];
++		size_t len = comma ? (size_t)(comma - s) : strlen(s);
++		char *dash = NULL, *end = NULL;
++		unsigned long a, b;
++
++		if (len == 0 || len >= sizeof(item)) {
++			s = comma ? comma + 1 : NULL;
++			continue;
++		}
++		memcpy(item, s, len);
++		item[len] = '\0';
++		dash = strchr(item, '-');
++		a = simple_strtoul(item, &end, 0);
++		if (end == item) {
++			s = comma ? comma + 1 : NULL;
++			continue;
++		}
++		b = dash ? simple_strtoul(dash + 1, NULL, 0) : a;
++		if (a <= b && b < 0x1000) {
++			ranges[n].start = (UINT16)a;
++			ranges[n].end = (UINT16)b;
++			n++;
++		}
++		s = comma ? comma + 1 : NULL;
++	}
++
++	return n;
++}
++
++static VOID mtwifi_apply_pa_power_override(RTMP_ADAPTER *pAd)
++{
++	const struct mtwifi_pa_range *def_2g = NULL, *def_5g = NULL;
++	struct mtwifi_pa_range ranges_2g[MTWIFI_PA_OVERRIDE_MAX_RANGE];
++	struct mtwifi_pa_range ranges_5g[MTWIFI_PA_OVERRIDE_MAX_RANGE];
++	INT def_n2g = 0, def_n5g = 0, n2g = 0, n5g = 0, i;
++	BOOLEAN has_2g = FALSE, has_5g = FALSE, custom_2g = FALSE, custom_5g = FALSE;
++	UCHAR val_2g = 0, val_5g = 0;
++	UINT32 eeprom_size = get_dev_eeprom_size(pAd);
++#ifdef MT7986
++	struct _RTMP_CHIP_CAP *cap = hc_get_chip_cap(pAd->hdev_ctrl);
++#endif
++	struct file *fd;
++	char buf[512];
++	INT len;
++	char *p, *line, *eq, *val, *end;
++
++	if (!pAd->EEPROMImage || !eeprom_size)
++		return;
++
++#if defined(MT7981)
++	if (IS_MT7981(pAd)) {
++		def_5g = pa_7976_5g;
++		def_n5g = ARRAY_SIZE(pa_7976_5g);
++		def_2g = pa_7976_2g;
++		def_n2g = ARRAY_SIZE(pa_7976_2g);
++	} else
++#endif
++#if defined(MT7986)
++	if (IS_MT7986(pAd)) {
++		if (cap->eeprom_sku & (MT7986_ADIE_MT7976_TYPE_MASK)) {
++			def_5g = pa_7976_5g;
++			def_n5g = ARRAY_SIZE(pa_7976_5g);
++			def_2g = pa_7976_2g;
++			def_n2g = ARRAY_SIZE(pa_7976_2g);
++		} else {
++			def_5g = pa_7975_5g;
++			def_n5g = ARRAY_SIZE(pa_7975_5g);
++			def_2g = pa_7975_2g;
++			def_n2g = ARRAY_SIZE(pa_7975_2g);
++		}
++	} else
++#endif
++		return;
++
++	fd = filp_open(MTWIFI_PA_OVERRIDE_FILE, O_RDONLY, 0);
++	if (IS_ERR(fd))
++		return;
++
++	NdisZeroMemory(buf, sizeof(buf));
++	len = kernel_read(fd, buf, sizeof(buf) - 1, &fd->f_pos);
++	filp_close(fd, NULL);
++	if (len <= 0)
++		return;
++	buf[len] = '\0';
++
++	p = buf;
++	while (p && *p) {
++		char *nl = strchr(p, '\n');
++
++		if (nl)
++			*nl = '\0';
++		line = p;
++		p = nl ? nl + 1 : NULL;
++		while (*line == ' ' || *line == '\t')
++			line++;
++		if (*line == '#' || *line == '\0' || *line == '\r')
++			continue;
++		eq = strchr(line, '=');
++		if (!eq)
++			continue;
++		*eq = '\0';
++		val = eq + 1;
++		while (*val == ' ' || *val == '\t')
++			val++;
++		end = NULL;
++
++		if (!strcmp(line, "2g")) {
++			unsigned long v = simple_strtoul(val, &end, 0);
++			if (end != val) {
++				if (v > MTWIFI_PA_BYTE_MAX) {
++					MTWF_DBG(pAd, DBG_CAT_HW, DBG_SUBCAT_ALL, DBG_LVL_WARN,
++						"PA power 2.4G 0x%lx exceeds safe limit, clamp to 0x%x\n", v, MTWIFI_PA_BYTE_MAX);
++					v = MTWIFI_PA_BYTE_MAX;
++				}
++				val_2g = (UCHAR)v;
++				has_2g = TRUE;
++			}
++		} else if (!strcmp(line, "5g")) {
++			unsigned long v = simple_strtoul(val, &end, 0);
++			if (end != val) {
++				if (v > MTWIFI_PA_BYTE_MAX) {
++					MTWF_DBG(pAd, DBG_CAT_HW, DBG_SUBCAT_ALL, DBG_LVL_WARN,
++						"PA power 5G 0x%lx exceeds safe limit, clamp to 0x%x\n", v, MTWIFI_PA_BYTE_MAX);
++					v = MTWIFI_PA_BYTE_MAX;
++				}
++				val_5g = (UCHAR)v;
++				has_5g = TRUE;
++			}
++		} else if (!strcmp(line, "2g_ranges")) {
++			n2g = mtwifi_parse_pa_ranges(val, ranges_2g, MTWIFI_PA_OVERRIDE_MAX_RANGE);
++			custom_2g = TRUE;
++		} else if (!strcmp(line, "5g_ranges")) {
++			n5g = mtwifi_parse_pa_ranges(val, ranges_5g, MTWIFI_PA_OVERRIDE_MAX_RANGE);
++			custom_5g = TRUE;
++		}
++	}
++
++	if (has_2g) {
++		const struct mtwifi_pa_range *r = custom_2g ? ranges_2g : def_2g;
++		INT n = custom_2g ? n2g : def_n2g;
++
++		for (i = 0; i < n; i++) {
++			if (r[i].start <= r[i].end && r[i].end < eeprom_size)
++				memset(pAd->EEPROMImage + r[i].start, val_2g, r[i].end - r[i].start + 1);
++		}
++		MTWF_DBG(pAd, DBG_CAT_HW, DBG_SUBCAT_ALL, DBG_LVL_WARN,
++			"PA power override 2.4G=0x%02x (%d ranges, eeprom ofs=0x%x size=0x%x)\n",
++			val_2g, n, get_dev_eeprom_offset(pAd), eeprom_size);
++	}
++	if (has_5g) {
++		const struct mtwifi_pa_range *r = custom_5g ? ranges_5g : def_5g;
++		INT n = custom_5g ? n5g : def_n5g;
++
++		for (i = 0; i < n; i++) {
++			if (r[i].start <= r[i].end && r[i].end < eeprom_size)
++				memset(pAd->EEPROMImage + r[i].start, val_5g, r[i].end - r[i].start + 1);
++		}
++		MTWF_DBG(pAd, DBG_CAT_HW, DBG_SUBCAT_ALL, DBG_LVL_WARN,
++			"PA power override 5G=0x%02x (%d ranges, eeprom ofs=0x%x size=0x%x)\n",
++			val_5g, n, get_dev_eeprom_offset(pAd), eeprom_size);
++	}
++}
++#endif /* MT7981 || MT7986 */
+ 
+ NDIS_STATUS rtmp_nv_init(RTMP_ADAPTER *pAd)
+ {
+ 	EEPROM_CONTROL *pE2pCtrl = &pAd->E2pCtrl;
++	NDIS_STATUS ret;
+ #if defined(MT7986) || defined(MT7981) || defined(MT7916) || defined(MT7915)
+ 	struct _RTMP_CHIP_CAP *cap = NULL;
+ 	cap = hc_get_chip_cap(pAd->hdev_ctrl);
+@@ -483,7 +683,12 @@ NDIS_STATUS rtmp_nv_init(RTMP_ADAPTER *p
+ 
+ 		pE2pCtrl->e2pCurMode = E2P_FLASH_MODE;
+ 		pE2pCtrl->e2pSource = E2P_SRC_FROM_FLASH;
+-		return rtmp_ee_flash_init(pAd, pAd->EEPROMImage);
++		ret = rtmp_ee_flash_init(pAd, pAd->EEPROMImage);
++#if defined(MT7981) || defined(MT7986)
++		if (ret == NDIS_STATUS_SUCCESS)
++			mtwifi_apply_pa_power_override(pAd);
++#endif
++		return ret;
+ 	} else {
+ 		MTWF_DBG(pAd, DBG_CAT_HW, DBG_SUBCAT_ALL, DBG_LVL_ERROR,
+ 				"Allocate %d-byte-of EEPROMImage failed.\n", get_dev_eeprom_size(pAd));

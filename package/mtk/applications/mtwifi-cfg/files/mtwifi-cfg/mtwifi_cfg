@@ -259,7 +259,55 @@ function mtwifi_down(devname, cfg)
     return reset_vifs
 end
 
+PA_OVERRIDE_FILE = "/etc/config/mtwifi_pa"
+
+function sync_pa_power_override()
+    local v2g, v5g
+    local p = io.popen("uci -q show wireless 2>/dev/null")
+    if not p then return false end
+
+    for line in p:lines() do
+        local key, val = line:match("^wireless%.[^%.]+%.(pa_power_[25]g)='(.-)'$")
+        if key and val ~= "" then
+            -- Pass through the raw EEPROM byte (0x20-0x2E); conversion to dBm is done
+            -- by the closed-source wifi firmware, not by the host driver.
+            local byte = tonumber(val)
+            if byte and byte >= 0x20 and byte <= 0x2E then
+                local hex = string.format("0x%02x", byte)
+                if key == "pa_power_2g" then
+                    v2g = hex
+                else
+                    v5g = hex
+                end
+            else
+                nixio.syslog("err", "mtwifi-cfg: invalid "..key.." (expected 0x20-0x2E / 32-46): "..val)
+            end
+        end
+    end
+    p:close()
+
+    local content = ""
+    if v2g then content = content .. "2g=" .. v2g .. "\n" end
+    if v5g then content = content .. "5g=" .. v5g .. "\n" end
+
+    local old = utils.read_pipe("cat " .. PA_OVERRIDE_FILE .. " 2>/dev/null") or ""
+    if old == content then
+        return false
+    end
+
+    local f = io.open(PA_OVERRIDE_FILE, "w")
+    if not f then
+        nixio.syslog("err", "mtwifi-cfg: cannot write " .. PA_OVERRIDE_FILE)
+        return false
+    end
+    f:write(content)
+    f:close()
+    nixio.syslog("info", "mtwifi-cfg: PA power override updated: " .. content:gsub("\n", " "))
+    return true
+end
+
 function mtwifi_reinstall()
+    sync_pa_power_override()
     nixio.syslog("info", "mtwifi-cfg: unload mtwifi module...")
 
     --os.execute("rmmod mt_whnat")
@@ -342,6 +390,7 @@ function set_chip_cfg(cfg, dats)
 end
 
 function mtwifi_cfg_setup(argv)
+    local pa_changed = sync_pa_power_override()
     local cfg = cjson.decode(argv)
 
     utils.log2file("input = " .. inspect(cfg))
@@ -629,6 +678,14 @@ function mtwifi_cfg_setup(argv)
             end
             reinstall_wifidrv = true
         end
+    end
+
+    if pa_changed then
+        if utils.exists("/sys/module/mt_wifi") == false then
+            nixio.syslog("err", "mtwifi-cfg: mtwifi module is build-in, please reboot the device!")
+            return
+        end
+        reinstall_wifidrv = true
     end
 
     if string.find(profile, "dbdc") then
